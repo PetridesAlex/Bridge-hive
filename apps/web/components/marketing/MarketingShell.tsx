@@ -1,4 +1,5 @@
 import { MarketingFooter } from '@/components/marketing/MarketingFooter';
+import { MarketingLazyScroll } from '@/components/marketing/MarketingLazyScroll';
 import { MarketingLogoIntro } from '@/components/marketing/MarketingLogoIntro';
 import { MarketingNav } from '@/components/marketing/MarketingNav';
 import { RecruitmentPromo } from '@/components/marketing/RecruitmentPromo';
@@ -31,6 +32,7 @@ export function MarketingShell({
 
   return (
     <div className="marketing flex min-h-screen flex-col">
+      <MarketingLazyScroll />
       <MarketingLogoIntro />
       <MarketingNav locale={locale} dictionary={dictionary} />
       <main id="main-content" className="flex-1">

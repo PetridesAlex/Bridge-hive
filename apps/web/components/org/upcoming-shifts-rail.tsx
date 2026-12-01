@@ -54,9 +54,13 @@ export function UpcomingShiftsRail({
 
   return (
     <section
-      className="relative overflow-hidden rounded-2xl border border-white/45 bg-white/30 p-4 shadow-[0_12px_28px_rgba(7,29,48,0.06)] backdrop-blur-md sm:p-5"
+      className="bh-org-surface-glass relative overflow-hidden p-4 sm:p-5"
       aria-labelledby="upcoming-shifts-heading"
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/85 to-transparent"
+      />
       <span
         aria-hidden
         className="pointer-events-none absolute -left-10 -top-12 h-28 w-28 rounded-full bg-bh-teal/20 blur-3xl"

@@ -84,7 +84,7 @@ export function OrganizationShell({
           />
           <main
             id="main-content"
-            className="relative z-10 mx-auto w-full max-w-[1440px] flex-1 px-4 pb-8 pt-6 sm:px-6 lg:px-8 lg:pt-8"
+            className="relative z-10 mx-auto w-full max-w-[1440px] flex-1 px-4 pb-8 pt-5 sm:px-6 max-[1179px]:pt-16 lg:px-8 lg:pt-7"
           >
             {children}
           </main>

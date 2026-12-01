@@ -13,7 +13,10 @@ export function Section({
 }) {
   const bandClass = band ? `m-band m-band--${band}` : '';
   return (
-    <section id={id} className={`${bandClass} ${className}`.trim()}>
+    <section
+      id={id}
+      className={`m-lazy-scroll ${bandClass} ${className}`.trim()}
+    >
       <div className="m-section">{children}</div>
     </section>
   );

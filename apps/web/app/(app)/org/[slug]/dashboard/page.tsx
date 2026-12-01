@@ -554,6 +554,7 @@ export default async function OrgDashboardPage({
                 eyebrow="Action queue"
                 icon={BellRing}
                 accent={attention.length > 0 ? 'honey' : 'emerald'}
+                variant="glass"
                 description={
                   attention.length > 0
                     ? `${attention.length} item${attention.length === 1 ? '' : 's'} from live data`
@@ -574,58 +575,59 @@ export default async function OrgDashboardPage({
             </aside>
           </div>
 
-          <section className="overflow-hidden rounded-2xl border border-[#16384f]/18 bg-white shadow-[0_18px_40px_rgba(7,29,48,0.12)]">
-            <div className="relative overflow-hidden border-b border-white/10 bg-[#071d30] px-5 py-5 sm:px-6">
-              <span
-                aria-hidden
-                className="pointer-events-none absolute -left-10 -top-12 h-36 w-36 rounded-full bg-[#5ec8ff]/25 blur-2xl"
-              />
-              <span
-                aria-hidden
-                className="bh-orb-drift pointer-events-none absolute -bottom-16 right-6 h-40 w-40 rounded-full bg-[#5ec8ff]/15 blur-2xl"
-              />
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[linear-gradient(90deg,transparent,#5ec8ff,transparent)]"
-              />
+          <section className="bh-org-surface-glass relative overflow-hidden">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
+            />
+            <span
+              aria-hidden
+              className="bh-orb-drift pointer-events-none absolute -left-10 -top-12 h-36 w-36 rounded-full bg-[#16a6b6]/18 blur-3xl"
+            />
+            <span
+              aria-hidden
+              className="bh-orb-drift pointer-events-none absolute -bottom-16 right-6 h-40 w-40 rounded-full bg-[#e4b334]/14 blur-3xl"
+              style={{ animationDelay: '-6s' }}
+            />
 
+            <div className="relative border-b border-white/45 px-5 py-5 sm:px-6">
               <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3.5">
-                  <span className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#5ec8ff] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_18px_rgba(94,200,255,0.35)]">
+                  <span className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#7adceb] via-[#16a6b6] to-[#0a5f69] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_18px_rgba(22,166,182,0.28)] ring-1 ring-white/50">
                     <TrendingUp className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
                   </span>
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5ec8ff]">
+                    <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#0a5f69]">
                       Upcoming coverage
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#5ec8ff]/15 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.14em] text-[#5ec8ff] ring-1 ring-[#5ec8ff]/35">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/55 bg-white/45 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.14em] text-[#0a5f69] backdrop-blur-sm">
                         <span
                           aria-hidden
-                          className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5ec8ff] motion-reduce:animate-none"
+                          className="bh-soft-pulse h-1.5 w-1.5 rounded-full bg-[#16a6b6]"
                         />
                         Outlook
                       </span>
                     </p>
-                    <h2 className="mt-1 text-[18px] font-bold leading-tight tracking-tight text-white sm:text-[20px]">
+                    <h2 className="mt-1 text-[18px] font-bold leading-tight tracking-tight text-[#071d30] sm:text-[20px]">
                       Forward-looking staffing
                     </h2>
-                    <p className="mt-1.5 max-w-xl text-[13px] leading-5 text-white/75">
+                    <p className="mt-1.5 max-w-xl text-[13px] leading-5 text-[#4a6270]">
                       Schedule outlook for the next six weeks — separate from
                       historical organization activity.
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15">
+                  <span className="inline-flex items-center rounded-full border border-white/55 bg-white/45 px-2.5 py-1 text-[11px] font-semibold text-[#071d30] backdrop-blur-sm">
                     Next 6 weeks
                   </span>
-                  <span className="inline-flex items-center rounded-full bg-[#e4b334] px-2.5 py-1 text-[11px] font-bold text-[#071d30] shadow-[0_6px_14px_rgba(228,179,52,0.32)]">
+                  <span className="inline-flex items-center rounded-full bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] px-2.5 py-1 text-[11px] font-bold text-[#071d30] shadow-[0_6px_14px_rgba(228,179,52,0.28)] ring-1 ring-white/50">
                     {periodDays}d sites
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="grid gap-3.5 bg-[linear-gradient(180deg,#f4f8fb_0%,#eef4f8_100%)] p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+            <div className="relative grid gap-3.5 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
               <DashboardPanel
                 eyebrow="Forecast"
                 title="Shift coverage trend"

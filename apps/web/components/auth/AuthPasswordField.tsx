@@ -13,6 +13,7 @@ export function AuthPasswordField({
   onChange,
   minLength,
   required = true,
+  disabled = false,
 }: {
   id?: string;
   name?: string;
@@ -23,6 +24,7 @@ export function AuthPasswordField({
   onChange?: ChangeEventHandler<HTMLInputElement>;
   minLength?: number;
   required?: boolean;
+  disabled?: boolean;
 }) {
   const generatedId = useId();
   const fieldId = id ?? generatedId;
@@ -39,6 +41,7 @@ export function AuthPasswordField({
           type={visible ? 'text' : 'password'}
           autoComplete={autoComplete}
           required={required}
+          disabled={disabled}
           placeholder={placeholder}
           value={value}
           onChange={onChange}
@@ -48,6 +51,7 @@ export function AuthPasswordField({
           type="button"
           className="auth-password-toggle"
           onClick={() => setVisible((v) => !v)}
+          disabled={disabled}
           aria-pressed={visible}
           aria-label={visible ? 'Hide password' : 'Show password'}
         >

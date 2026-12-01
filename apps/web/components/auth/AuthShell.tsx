@@ -31,7 +31,27 @@ export function AuthShell({
         <AuthHeroPanel variant={variant} />
 
         <div className="auth-form-column">
+          <span className="auth-form-atmosphere" aria-hidden="true">
+            <span className="auth-form-atmosphere-base" />
+            <span className="auth-form-atmosphere-mesh" />
+            <span className="auth-form-atmosphere-aurora auth-form-atmosphere-aurora--a" />
+            <span className="auth-form-atmosphere-aurora auth-form-atmosphere-aurora--b" />
+            <span className="auth-form-atmosphere-horizon" />
+            <span className="auth-form-atmosphere-orb auth-form-atmosphere-orb--teal" />
+            <span className="auth-form-atmosphere-orb auth-form-atmosphere-orb--honey" />
+            <span className="auth-form-atmosphere-orb auth-form-atmosphere-orb--sky" />
+            <span className="auth-form-atmosphere-beam" />
+            <span className="auth-form-atmosphere-sheen" />
+            <span className="auth-form-atmosphere-grid" />
+            <span className="auth-form-atmosphere-spark auth-form-atmosphere-spark--1" />
+            <span className="auth-form-atmosphere-spark auth-form-atmosphere-spark--2" />
+            <span className="auth-form-atmosphere-spark auth-form-atmosphere-spark--3" />
+            <span className="auth-form-atmosphere-spark auth-form-atmosphere-spark--4" />
+            <span className="auth-form-atmosphere-rim" />
+          </span>
+
           <div className="auth-form-card auth-rise">
+            <div className="auth-form-card-shell" aria-hidden="true" />
             <div className="auth-form-card-glow" aria-hidden="true" />
 
             <div className="auth-mobile-brand">

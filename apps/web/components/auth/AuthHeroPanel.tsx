@@ -74,6 +74,11 @@ export function AuthHeroPanel({ variant }: { variant: AuthPortalVariant }) {
           className="auth-hero-photo"
         />
         <div className="auth-hero-photo-mask" />
+        <span className="auth-hero-atmosphere">
+          <span className="auth-hero-atmosphere-orb auth-hero-atmosphere-orb--a" />
+          <span className="auth-hero-atmosphere-orb auth-hero-atmosphere-orb--b" />
+          <span className="auth-hero-atmosphere-sheen" />
+        </span>
         {isAdmin ? <HexMotifs /> : null}
       </div>
 
@@ -114,8 +119,12 @@ export function AuthHeroPanel({ variant }: { variant: AuthPortalVariant }) {
           )}
 
           <ul className="auth-hero-features">
-            {features.map(({ label, Icon }) => (
-              <li key={label} className="auth-hero-feature">
+            {features.map(({ label, Icon }, index) => (
+              <li
+                key={label}
+                className="auth-hero-feature"
+                style={{ animationDelay: `${120 + index * 90}ms` }}
+              >
                 <span className="auth-hero-feature-icon" aria-hidden="true">
                   <Icon size={22} strokeWidth={2.1} />
                 </span>

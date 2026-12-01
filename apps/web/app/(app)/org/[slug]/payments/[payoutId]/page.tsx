@@ -14,7 +14,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { EmptyState } from '@/components/empty-state';
 import { CopyTextButton } from '@/components/org/copy-text-button';
-import { Breadcrumbs, PageHeader } from '@/components/org/page-header';
+import { Breadcrumbs } from '@/components/org/page-header';
 import { Badge } from '@/components/ui/badge';
 import { requireOrgMembership } from '@/lib/auth';
 import { formatDateTime, roleLabel } from '@/lib/format';
@@ -135,26 +135,54 @@ export default async function OrgPayoutTransferDetailsPage({
   return (
     <div className="space-y-7 bh-fade-up">
       <Breadcrumbs
+        variant="premium"
         items={[
           { label: 'Worker payments', href: `/org/${slug}/payments` },
           { label: row.worker_full_name },
         ]}
       />
 
-      <PageHeader
-        eyebrow="Finance"
-        title="Worker payment profile"
-        subtitle="Transfer the approved gross directly to this worker. Bridge Hive does not collect or move wages."
-        actions={
+      <section className="relative overflow-hidden rounded-[1.35rem] border border-[#16384f]/15 bg-gradient-to-br from-[#071d30] via-[#0c3a42] to-[#16384f] p-5 text-white shadow-[0_22px_48px_rgba(7,29,48,0.22)] sm:p-6">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#16a6b6]/25 blur-3xl"
+        />
+        <span
+          aria-hidden
+          className="bh-orb-drift pointer-events-none absolute -bottom-16 left-1/4 h-36 w-36 rounded-full bg-[#e4b334]/20 blur-3xl"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(110deg,transparent_20%,rgba(255,255,255,0.08)_48%,transparent_72%)] opacity-70"
+        />
+
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 max-w-2xl">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#f0c24a]">
+              <Wallet className="h-3.5 w-3.5" aria-hidden />
+              Finance
+            </p>
+            <h1 className="mt-3 text-[1.7rem] font-semibold leading-[1.12] tracking-[-0.03em] text-white sm:text-[2rem]">
+              Worker payment profile
+            </h1>
+            <p className="mt-2.5 max-w-xl text-[0.95rem] font-medium leading-relaxed text-white/75">
+              Transfer the approved gross directly to this worker. Bridge Hive
+              does not collect or move wages.
+            </p>
+          </div>
+
           <Link
             href={`/org/${slug}/payments`}
-            className="inline-flex items-center gap-2 rounded-xl border border-bh-border bg-bh-surface px-4 py-2 text-sm font-medium text-bh-text transition-colors hover:border-bh-teal hover:text-bh-teal-strong"
+            className="group inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e4b334]/45 hover:bg-white/15 hover:shadow-[0_12px_28px_rgba(0,0,0,0.2)] motion-reduce:hover:translate-y-0"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <ArrowLeft
+              className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+              aria-hidden
+            />
             All obligations
           </Link>
-        }
-      />
+        </div>
+      </section>
 
       <section className="bh-fade-up-delay-1 overflow-hidden rounded-[1.35rem] border border-bh-border bg-bh-surface shadow-[0_12px_40px_rgba(7,29,48,0.06)]">
         <div className="h-1.5 bg-gradient-to-r from-bh-sidebar via-bh-teal to-bh-honey" />

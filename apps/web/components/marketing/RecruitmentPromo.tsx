@@ -108,20 +108,37 @@ export function RecruitmentPromo({ promo, locale }: RecruitmentPromoProps) {
       </div>
 
       <div className="m-promo-body">
-        <p className="m-promo-roles">{promo.roles}</p>
+        <ul className="m-promo-roles" aria-label={promo.roles}>
+          {promo.roles
+            .split('·')
+            .map((role) => role.trim())
+            .filter(Boolean)
+            .map((role, index) => (
+              <li
+                key={role}
+                className="m-promo-role"
+                style={{ animationDelay: `${120 + index * 80}ms` }}
+              >
+                {role}
+              </li>
+            ))}
+        </ul>
         <h2 id={titleId} className="m-promo-title">
           {promo.title}
         </h2>
-        <p className="m-promo-text">{promo.body}</p>
 
         <ul className="m-promo-points">
-          <li>
-            <Clock size={14} aria-hidden />
-            {promo.point1}
+          <li className="m-promo-point" style={{ animationDelay: '220ms' }}>
+            <span className="m-promo-point-icon" aria-hidden>
+              <Clock size={14} />
+            </span>
+            <span>{promo.point1}</span>
           </li>
-          <li>
-            <ShieldCheck size={14} aria-hidden />
-            {promo.point2}
+          <li className="m-promo-point" style={{ animationDelay: '300ms' }}>
+            <span className="m-promo-point-icon" aria-hidden>
+              <ShieldCheck size={14} />
+            </span>
+            <span>{promo.point2}</span>
           </li>
         </ul>
 

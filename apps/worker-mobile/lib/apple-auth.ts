@@ -26,6 +26,8 @@ export async function isAppleSignInAvailable(): Promise<boolean> {
 export async function signInWithAppleNative(): Promise<{
   error?: string;
   cancelled?: boolean;
+  /** Single-use code the deletion function exchanges to revoke the Apple grant. */
+  authorizationCode?: string;
 }> {
   if (appleInFlight) {
     return { error: 'Apple sign-in is already in progress.' };
@@ -64,7 +66,7 @@ export async function signInWithAppleNative(): Promise<{
       await supabase.auth.updateUser({ data: { full_name: fullName } }).catch(() => undefined);
     }
 
-    return {};
+    return { authorizationCode: credential.authorizationCode ?? undefined };
   } catch (e) {
     if ((e as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED') {
       return { cancelled: true };

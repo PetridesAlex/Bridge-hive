@@ -51,9 +51,13 @@ export function createDeletionClientRequestId(): string {
 
 export async function requestWorkerAccountDeletion(
   clientRequestId: string,
+  appleAuthorizationCode?: string | null,
 ): Promise<AccountDeletionResult> {
   const { data, error } = await supabase.functions.invoke('delete-worker-account', {
-    body: { client_request_id: clientRequestId },
+    body: {
+      client_request_id: clientRequestId,
+      ...(appleAuthorizationCode ? { apple_authorization_code: appleAuthorizationCode } : {}),
+    },
   });
 
   if (error) {

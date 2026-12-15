@@ -173,6 +173,7 @@ export default function DeleteAccountScreen() {
   const [resultMessage, setResultMessage] = useState<string | null>(null);
   const [reauthBusy, setReauthBusy] = useState(false);
   const requestIdRef = useRef<string | null>(null);
+  const appleAuthorizationCodeRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
   const pulse = useSharedValue(0);
   const progress = useSharedValue(0);
@@ -307,6 +308,7 @@ export default function DeleteAccountScreen() {
           setError(result.error);
           return;
         }
+        appleAuthorizationCodeRef.current = result.authorizationCode ?? null;
         setStep('final');
         return;
       }
@@ -327,7 +329,10 @@ export default function DeleteAccountScreen() {
       if (!requestIdRef.current) {
         requestIdRef.current = createDeletionClientRequestId();
       }
-      const result = await requestWorkerAccountDeletion(requestIdRef.current);
+      const result = await requestWorkerAccountDeletion(
+        requestIdRef.current,
+        appleAuthorizationCodeRef.current,
+      );
 
       if (result.status === 'completed') {
         setResultMessage(result.message ?? t('profile.deleteAccountSuccessBody'));

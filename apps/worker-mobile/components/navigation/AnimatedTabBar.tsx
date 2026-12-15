@@ -3,7 +3,7 @@ import { PlatformPressable } from '@react-navigation/elements';
 import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
@@ -62,8 +62,6 @@ const SPRING = { damping: 18, stiffness: 280, mass: 0.75 };
 const TAB_COUNT = 5;
 const GLYPH_BOX = 24;
 const HIGHLIGHT_PAD = 6;
-const TOP_RADIUS = 20;
-const SHADOW_BLEED = 6;
 const ICON_COL_GAP = 2;
 const INDICATOR_HEIGHT = 3;
 const INDICATOR_MARGIN_TOP = 2;
@@ -157,11 +155,11 @@ export function useAdaptiveTabBarStyle() {
 
   return useMemo(
     () => ({
-      backgroundColor: 'transparent',
+      backgroundColor: colors.navy,
       borderTopWidth: 0,
       borderTopColor: 'transparent',
       borderColor: 'transparent',
-      elevation: 0,
+      elevation: 12,
       shadowOpacity: 0,
       shadowColor: 'transparent',
       height: metrics.barHeight,
@@ -204,59 +202,9 @@ function honeycombPath(size: number, inset = 1.5): string {
     .join(' ')} Z`;
 }
 
-/** Bar outline with a rounded U-shaped notch that cradles the center button. */
-function barPath(
-  w: number,
-  h: number,
-  cx: number,
-  cy: number,
-  nr: number,
-  dy: number,
-): string {
-  const r = TOP_RADIUS;
-  const shoulder = 18;
-  const rise = 14;
-  const top = dy;
-  return [
-    `M0 ${h + dy}`,
-    `L0 ${r + top}`,
-    `Q0 ${top} ${r} ${top}`,
-    `L${cx - nr - shoulder} ${top}`,
-    `C${cx - nr - shoulder * 0.5} ${top} ${cx - nr} ${cy - rise + top} ${cx - nr} ${cy + top}`,
-    `A${nr} ${nr} 0 0 0 ${cx + nr} ${cy + top}`,
-    `C${cx + nr} ${cy - rise + top} ${cx + nr + shoulder * 0.5} ${top} ${cx + nr + shoulder} ${top}`,
-    `L${w - r} ${top}`,
-    `Q${w} ${top} ${w} ${r + top}`,
-    `L${w} ${h + dy}`,
-    'Z',
-  ].join(' ');
-}
-
+/** Opaque strip. A path fill can fail after a route change and leave the bar see-through. */
 export function TabBarBackground() {
-  const m = useTabMetrics();
-  const cx = m.width / 2;
-
-  const fill = useMemo(
-    () => barPath(m.width, m.barHeight, cx, m.fabCenterY, m.notchRadius, SHADOW_BLEED),
-    [cx, m.barHeight, m.fabCenterY, m.notchRadius, m.width],
-  );
-  return (
-    <View
-      pointerEvents="none"
-      style={[styles.bgRoot, { top: -SHADOW_BLEED, height: m.barHeight + SHADOW_BLEED }]}
-    >
-      <Svg width={m.width} height={m.barHeight + SHADOW_BLEED}>
-        <Defs>
-          <SvgGradient id="tabBarFill" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#123A5C" />
-            <Stop offset="1" stopColor="#0B2A43" />
-          </SvgGradient>
-        </Defs>
-        <Path d={fill} fill="url(#tabBarFill)" />
-        <Path d={fill} fill="none" stroke="rgba(255, 255, 255, 0.12)" strokeWidth={1} />
-      </Svg>
-    </View>
-  );
+  return <View pointerEvents="none" style={styles.barFill} />;
 }
 
 type AnimatedTabIconProps = {
@@ -279,6 +227,9 @@ export function AnimatedTabIcon({
 }: AnimatedTabIconProps) {
   const reduced = useReducedMotion();
   const m = useTabMetrics();
+  const gradientId = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const honeyId = `fabHoney${gradientId}`;
+  const honeyEdgeId = `fabHoneyEdge${gradientId}`;
   const progress = useSharedValue(focused ? 1 : 0);
   const shine = useSharedValue(0);
   const spin = useSharedValue(0);
@@ -425,22 +376,23 @@ export function AnimatedTabIcon({
         >
           <Svg width={m.fabSize} height={m.fabSize} style={StyleSheet.absoluteFillObject}>
             <Defs>
-              <SvgGradient id="fabHoney" x1="0.15" y1="0" x2="0.85" y2="1">
+              <SvgGradient id={honeyId} x1="0.15" y1="0" x2="0.85" y2="1">
                 <Stop offset="0" stopColor="#FFE08A" />
                 <Stop offset="0.45" stopColor="#FFCB45" />
                 <Stop offset="1" stopColor="#F59E0B" />
               </SvgGradient>
-              <SvgGradient id="fabHoneyEdge" x1="0" y1="0" x2="1" y2="1">
+              <SvgGradient id={honeyEdgeId} x1="0" y1="0" x2="1" y2="1">
                 <Stop offset="0" stopColor="rgba(255,255,255,0.55)" />
                 <Stop offset="1" stopColor="rgba(180, 100, 0, 0.35)" />
               </SvgGradient>
             </Defs>
-            <Path d={hexOuter} fill="url(#fabHoney)" />
+            <Path d={hexOuter} fill="#F5B942" />
+            <Path d={hexOuter} fill={`url(#${honeyId})`} />
             <Path d={hexCore} fill="rgba(255,255,255,0.16)" />
             <Path
               d={hexOuter}
               fill="none"
-              stroke="url(#fabHoneyEdge)"
+              stroke={`url(#${honeyEdgeId})`}
               strokeWidth={2}
             />
             <Path
@@ -737,10 +689,9 @@ export function AnimatedTabButton({
 }
 
 const styles = StyleSheet.create({
-  bgRoot: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
+  barFill: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: colors.navy,
   },
   iconCol: {
     alignItems: 'center',

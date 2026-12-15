@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -37,6 +36,7 @@ import { layout, useLayout } from '@/hooks/useLayout';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslation } from '@/i18n/locale-provider';
 import { authShellMetrics } from '@/lib/auth-density';
+import { navigateBack } from '@/lib/navigation';
 
 type Props = {
   title: string;
@@ -55,11 +55,7 @@ type Props = {
 };
 
 function goBackSafely() {
-  if (router.canGoBack()) {
-    router.back();
-    return;
-  }
-  router.replace('/auth/worker');
+  navigateBack('/auth/worker');
 }
 
 /**

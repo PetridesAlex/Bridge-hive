@@ -1,5 +1,6 @@
 import {
   canDeleteMessage,
+  canEditMessage,
   canReactToMessage,
   clampMessageDraft,
   composerSendsOnEnter,
@@ -36,15 +37,14 @@ import {
   View,
   type NativeSyntheticEvent,
   type TextInputSelectionChangeEventData,
-  type ViewStyle,
 } from 'react-native';
 import Animated, {
   Easing,
-  FadeInDown,
   interpolate,
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -76,6 +76,10 @@ type Copy = {
   react: string;
   reactionPickerTitle: string;
   clearReaction: string;
+  editMessage: string;
+  editingMessage: string;
+  edited: string;
+  cancelEdit: string;
   deleteMessage: string;
   deleteMessageTitle: string;
   deleteMessageBody: string;
@@ -110,7 +114,7 @@ type Props = {
   loading: boolean;
   /** Load error only (tap = retry load). Send errors use `sendError`. */
   error: string | null;
-  /** Send failure note shown by the composer; the failed bubble owns retry. */
+  /** Send or edit failure note shown by the composer; the failed bubble owns retry. */
   sendError?: string | null;
   onRetryLoad: () => void;
   hasOlder: boolean;
@@ -123,6 +127,9 @@ type Props = {
   deletesEnabled: boolean;
   onDeleteMessage: (message: LocalMessagingMessage) => Promise<DeleteResult>;
   onDeleteChat: () => Promise<DeleteResult>;
+  editing: boolean;
+  onBeginEdit: (message: LocalMessagingMessage) => void;
+  onCancelEdit: () => void;
 };
 
 export function ThreadView({
@@ -150,6 +157,9 @@ export function ThreadView({
   deletesEnabled,
   onDeleteMessage,
   onDeleteChat,
+  editing,
+  onBeginEdit,
+  onCancelEdit,
 }: Props) {
   const insets = useSafeAreaInsets();
   const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirm | null>(null);
@@ -175,6 +185,7 @@ export function ThreadView({
   const readyProgress = useSharedValue(0);
   const sendPress = useSharedValue(1);
   const emojiPress = useSharedValue(1);
+  const headerPulse = useSharedValue(0);
 
   useEffect(() => {
     focusProgress.value = withTiming(composerFocused ? 1 : 0, {
@@ -188,6 +199,23 @@ export function ThreadView({
       ? withTiming(canSend ? 1 : 0, { duration: 0 })
       : withSpring(canSend ? 1 : 0, { damping: 18, stiffness: 240, mass: 0.7 });
   }, [canSend, readyProgress, reducedMotion]);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      headerPulse.value = 0;
+      return;
+    }
+    headerPulse.value = withRepeat(
+      withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+  }, [headerPulse, reducedMotion]);
+
+  const avatarRingStyle = useAnimatedStyle(() => ({
+    opacity: reducedMotion ? 0 : 0.35 + headerPulse.value * 0.5,
+    transform: [{ scale: reducedMotion ? 1 : 1 + headerPulse.value * 0.08 }],
+  }));
 
   const composerShellStyle = useAnimatedStyle(() => ({
     borderColor: interpolateColor(
@@ -248,9 +276,18 @@ export function ThreadView({
   const openReactFor = (message: LocalMessagingMessage) => {
     const canReact = reactionsEnabled && canReactToMessage(message);
     const canDelete = deletesEnabled && canDeleteMessage(message, currentUserId);
-    if (!canReact && !canDelete) return;
+    const canEdit = canEditMessage(message, currentUserId);
+    if (!canReact && !canDelete && !canEdit) return;
     setReactTarget(message);
   };
+
+  useEffect(() => {
+    if (!editing) return;
+    const next = { start: draft.length, end: draft.length };
+    setSelection(next);
+    selectionRef.current = next;
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [editing]);
 
   const closeDeleteConfirm = () => {
     if (deleteBusy) return;
@@ -280,45 +317,45 @@ export function ThreadView({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
     >
-      <Animated.View
-        entering={reducedMotion ? undefined : FadeInDown.duration(320)}
-        style={styles.header}
-      >
+      <View style={styles.header}>
         <IconButton
           icon="chevron-back"
           accessibilityLabel={copy.back}
           onPress={onBack}
-          size={18}
-          color={colors.navy}
-          backgroundColor="rgba(11, 42, 67, 0.05)"
-          style={styles.headerAction}
+          size={20}
+          backgroundColor={colors.surfaceSubdued}
         />
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{messagingInitials(name)}</Text>
+        <View style={styles.avatarWrap}>
+          <Animated.View pointerEvents="none" style={[styles.avatarRing, avatarRingStyle]} />
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{messagingInitials(name)}</Text>
+          </View>
         </View>
         <View style={styles.headerText}>
           <Text style={styles.title} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {copy.conversationSubtitle}
-          </Text>
+          <View style={styles.subtitleRow}>
+            <View style={styles.liveDot} />
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {copy.conversationSubtitle}
+            </Text>
+          </View>
         </View>
         {deletesEnabled ? (
           <IconButton
-            icon="trash-outline"
+            icon="trash"
             accessibilityLabel={copy.deleteChat}
             onPress={() => {
               setDeleteError(null);
               setDeleteConfirm({ kind: 'chat' });
             }}
-            size={16}
-            color="rgba(11, 42, 67, 0.42)"
-            backgroundColor="transparent"
-            style={styles.headerDelete}
+            size={18}
+            color={colors.white}
+            backgroundColor={colors.error}
           />
         ) : null}
-      </Animated.View>
+      </View>
       <View style={styles.privacy} accessibilityRole="text">
         <Ionicons name="shield-checkmark" size={15} color={colors.tealStrong} />
         <Text style={styles.privacyText}>{copy.privacy}</Text>
@@ -405,42 +442,17 @@ export function ThreadView({
               const isDeleted = Boolean(item.deletedAt);
               const canReact = reactionsEnabled && canReactToMessage(item);
               const canDelete = deletesEnabled && canDeleteMessage(item, currentUserId);
+              const canEdit = canEditMessage(item, currentUserId);
               return (
                 <View>
-                  {day ? (
-                    <View style={styles.dayRow} accessibilityRole="header">
-                      <View style={styles.dayRule} />
-                      <View style={styles.dayChip}>
-                        <Text style={styles.dayText}>{day}</Text>
-                      </View>
-                      <View style={styles.dayRule} />
-                    </View>
-                  ) : null}
+                  {day ? <Text style={styles.day}>{day}</Text> : null}
                   <View style={[styles.bubbleRow, mine ? styles.mine : styles.theirs]}>
-                    {canDelete ? (
-                      <Pressable
-                        onPress={() => {
-                          setDeleteError(null);
-                          setDeleteConfirm({ kind: 'message', message: item });
-                        }}
-                        style={({ pressed }) => [
-                          styles.reactBtn,
-                          styles.deleteMsgBtn,
-                          pressed && styles.deleteMsgBtnPressed,
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={copy.deleteMessage}
-                        hitSlop={8}
-                      >
-                        <Ionicons name="trash-outline" size={14} color="rgba(11, 42, 67, 0.38)" />
-                      </Pressable>
-                    ) : null}
                     <Pressable
                       onLongPress={() => openReactFor(item)}
                       delayLongPress={280}
                       accessibilityRole="button"
-                      accessibilityLabel={canReact ? copy.react : undefined}
-                      disabled={!canReact && !canDelete}
+                      accessibilityLabel={canEdit || canDelete ? copy.editMessage : copy.react}
+                      disabled={!canReact && !canDelete && !canEdit}
                       style={[
                         styles.bubble,
                         mine ? styles.bubbleMine : styles.bubbleTheirs,
@@ -477,6 +489,9 @@ export function ThreadView({
                         <Text style={[styles.metaText, mine && styles.metaMine]}>
                           {messagingClockLabel(item.createdAt, locale)}
                         </Text>
+                        {item.editedAt && !isDeleted ? (
+                          <Text style={[styles.metaText, mine && styles.metaMine]}>{copy.edited}</Text>
+                        ) : null}
                         {mine && item.localStatus === 'pending' ? (
                           <Text style={[styles.metaText, styles.metaMine]}>{copy.pending}</Text>
                         ) : null}
@@ -550,6 +565,22 @@ export function ThreadView({
           >
             {sendError}
           </Text>
+        ) : null}
+        {editing ? (
+          <View style={styles.editBar}>
+            <View style={styles.editMark} />
+            <Text style={styles.editTitle} numberOfLines={1}>
+              {copy.editingMessage}
+            </Text>
+            <Pressable
+              onPress={onCancelEdit}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={copy.cancelEdit}
+            >
+              <Ionicons name="close" size={18} color={colors.navy} />
+            </Pressable>
+          </View>
         ) : null}
         <Animated.View
           style={[
@@ -638,7 +669,6 @@ export function ThreadView({
                 sendPress.value = withSpring(1, { damping: 14, stiffness: 320 });
               }}
               disabled={!canSend}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.sendHit}
               accessibilityRole="button"
               accessibilityLabel={copy.sendMessage}
@@ -648,7 +678,7 @@ export function ThreadView({
                 <ActivityIndicator color={colors.white} size="small" />
               ) : (
                 <Ionicons
-                  name="arrow-up"
+                  name={editing ? 'checkmark' : 'arrow-up'}
                   size={18}
                   color={canSend ? colors.white : colors.textMuted}
                 />
@@ -701,6 +731,7 @@ export function ThreadView({
             style={[styles.reactionBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
             onPress={(e) => e.stopPropagation()}
           >
+            <View style={styles.menuHandle} />
             {reactionsEnabled && reactTarget && canReactToMessage(reactTarget) ? (
               <Text style={styles.sheetTitle}>{copy.reactionPickerTitle}</Text>
             ) : null}
@@ -735,21 +766,45 @@ export function ThreadView({
               })}
             </View>
             ) : null}
-            {deletesEnabled && reactTarget && canDeleteMessage(reactTarget, currentUserId) ? (
-              <Pressable
-                onPress={() => {
-                  const target = reactTarget;
-                  setReactTarget(null);
-                  setDeleteError(null);
-                  setDeleteConfirm({ kind: 'message', message: target });
-                }}
-                style={styles.sheetDelete}
-                accessibilityRole="button"
-                accessibilityLabel={copy.deleteMessage}
-              >
-                <Ionicons name="trash-outline" size={18} color={colors.error} />
-                <Text style={styles.sheetDeleteText}>{copy.deleteMessage}</Text>
-              </Pressable>
+            {(reactTarget && canEditMessage(reactTarget, currentUserId)) ||
+            (deletesEnabled && reactTarget && canDeleteMessage(reactTarget, currentUserId)) ? (
+            <View style={styles.actionList}>
+              {reactTarget && canEditMessage(reactTarget, currentUserId) ? (
+                <Pressable
+                  onPress={() => {
+                    const target = reactTarget;
+                    setReactTarget(null);
+                    onBeginEdit(target);
+                  }}
+                  style={styles.actionRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={copy.editMessage}
+                >
+                  <View style={styles.actionIcon}>
+                    <Ionicons name="create-outline" size={16} color={colors.navy} />
+                  </View>
+                  <Text style={styles.actionText}>{copy.editMessage}</Text>
+                </Pressable>
+              ) : null}
+              {deletesEnabled && reactTarget && canDeleteMessage(reactTarget, currentUserId) ? (
+                <Pressable
+                  onPress={() => {
+                    const target = reactTarget;
+                    setReactTarget(null);
+                    setDeleteError(null);
+                    setDeleteConfirm({ kind: 'message', message: target });
+                  }}
+                  style={[styles.actionRow, styles.actionRowDanger]}
+                  accessibilityRole="button"
+                  accessibilityLabel={copy.deleteMessage}
+                >
+                  <View style={[styles.actionIcon, styles.actionIconDanger]}>
+                    <Ionicons name="trash-outline" size={16} color={colors.error} />
+                  </View>
+                  <Text style={styles.actionDanger}>{copy.deleteMessage}</Text>
+                </Pressable>
+              ) : null}
+            </View>
             ) : null}
           </Pressable>
         </Pressable>
@@ -764,7 +819,7 @@ export function ThreadView({
         <Pressable style={styles.confirmBackdrop} onPress={closeDeleteConfirm}>
           <Pressable style={styles.confirmCard} onPress={(e) => e.stopPropagation()}>
             <View style={styles.confirmIcon}>
-              <Ionicons name="trash-outline" size={18} color="rgba(11, 42, 67, 0.55)" />
+              <Ionicons name="trash-outline" size={20} color={colors.error} />
             </View>
             <Text style={styles.confirmTitle}>
               {deleteConfirm?.kind === 'chat' ? copy.deleteChatTitle : copy.deleteMessageTitle}
@@ -777,11 +832,7 @@ export function ThreadView({
               <Pressable
                 onPress={closeDeleteConfirm}
                 disabled={deleteBusy}
-                style={({ pressed }) => [
-                  styles.confirmBtn,
-                  styles.confirmBtnQuiet,
-                  pressed && styles.confirmBtnPressed,
-                ]}
+                style={[styles.confirmBtn, styles.confirmBtnQuiet]}
                 accessibilityRole="button"
               >
                 <Text style={styles.confirmBtnQuietText}>{copy.cancel}</Text>
@@ -789,12 +840,7 @@ export function ThreadView({
               <Pressable
                 onPress={() => void runDelete()}
                 disabled={deleteBusy}
-                style={({ pressed }) => [
-                  styles.confirmBtn,
-                  styles.confirmBtnDanger,
-                  deleteBusy && { opacity: 0.55 },
-                  pressed && !deleteBusy && styles.confirmBtnPressed,
-                ]}
+                style={[styles.confirmBtn, styles.confirmBtnDanger, deleteBusy && { opacity: 0.6 }]}
                 accessibilityRole="button"
               >
                 <Text style={styles.confirmBtnDangerText}>
@@ -809,71 +855,73 @@ export function ThreadView({
   );
 }
 
-/** Frosted confirm card — denser wash on native where blur is unavailable. */
-const confirmGlass: ViewStyle =
-  Platform.OS === 'web'
-    ? ({
-        backgroundColor: 'rgba(255, 255, 255, 0.42)',
-        backdropFilter: 'blur(22px) saturate(1.4)',
-      } as ViewStyle)
-    : { backgroundColor: 'rgba(255, 255, 255, 0.88)' };
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1, position: 'relative' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm + 2,
-    paddingBottom: spacing.sm + 2,
-    minHeight: 56,
-    backgroundColor: 'rgba(255,255,255,0.94)',
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.white,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(11, 42, 67, 0.08)',
+    borderBottomColor: colors.border,
   },
-  headerAction: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  avatarWrap: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  headerDelete: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(11, 42, 67, 0.10)',
+  avatarRing: {
+    position: 'absolute',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: colors.yellow,
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     fontFamily: typography.fonts.displaySemibold,
-    fontSize: 12,
-    letterSpacing: 0.2,
+    fontSize: 14,
     color: colors.white,
+    letterSpacing: 0.4,
   },
-  headerText: { flex: 1, minWidth: 0, gap: 1 },
+  headerText: { flex: 1, minWidth: 0, gap: 3 },
   title: {
     fontFamily: typography.fonts.displaySemibold,
-    fontSize: 16,
-    lineHeight: 20,
-    letterSpacing: -0.25,
+    fontSize: 17,
+    lineHeight: 22,
+    letterSpacing: -0.3,
     color: colors.navy,
   },
+  subtitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.yellow,
+  },
   subtitle: {
+    flex: 1,
     fontFamily: typography.fonts.medium,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 0.3,
-    textTransform: 'uppercase',
-    color: 'rgba(11, 42, 67, 0.45)',
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textSecondary,
   },
   privacy: {
     flexDirection: 'row',
@@ -936,37 +984,17 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
   },
-  dayRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-  },
-  dayRule: {
-    flex: 1,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(11, 42, 67, 0.14)',
-  },
-  dayChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+  day: {
+    alignSelf: 'center',
+    marginVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
     borderRadius: radii.full,
-    backgroundColor: colors.white,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(11, 42, 67, 0.12)',
-    ...shadows.sm,
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  dayText: {
-    fontFamily: typography.fonts.semibold,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(11, 42, 67, 0.08)',
+    fontFamily: typography.fonts.medium,
     fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    color: colors.navy,
+    color: colors.textSecondary,
   },
   bubbleRow: {
     flexDirection: 'row',
@@ -1015,110 +1043,125 @@ const styles = StyleSheet.create({
   },
   reactBtnMine: {},
   reactBtnTheirs: {},
-  deleteMsgBtn: {
-    backgroundColor: 'transparent',
-    borderColor: 'rgba(11, 42, 67, 0.10)',
+  editBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: '#E6EBEF',
   },
-  deleteMsgBtnPressed: {
-    backgroundColor: 'rgba(11, 42, 67, 0.06)',
+  editMark: {
+    width: 3,
+    height: 18,
+    borderRadius: 2,
+    backgroundColor: colors.yellow,
+  },
+  editTitle: {
+    flex: 1,
+    fontFamily: typography.fonts.semibold,
+    fontSize: 14,
+    color: colors.navy,
+  },
+  menuHandle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#E6EBEF',
+    marginBottom: 14,
+  },
+  actionList: {
+    gap: 8,
+    marginTop: 4,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#F5F7F8',
+  },
+  actionRowDanger: {
+    backgroundColor: colors.errorLight,
+  },
+  actionIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+  },
+  actionIconDanger: {
+    backgroundColor: colors.white,
+  },
+  actionText: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 16,
+    color: colors.navy,
+  },
+  actionDanger: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 16,
+    color: colors.error,
   },
   bubbleDeleted: { opacity: 0.8 },
   bodyDeleted: { fontStyle: 'italic', opacity: 0.85 },
-  sheetDelete: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 48,
-    marginTop: spacing.sm,
-  },
-  sheetDeleteText: {
-    fontFamily: typography.fonts.semibold,
-    fontSize: 15,
-    color: colors.error,
-  },
   confirmBackdrop: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
-    backgroundColor: 'rgba(7, 29, 48, 0.28)',
+    backgroundColor: 'rgba(7,29,48,0.55)',
   },
   confirmCard: {
     width: '100%',
-    maxWidth: 360,
-    paddingVertical: 22,
-    paddingHorizontal: 22,
-    borderRadius: 22,
-    ...confirmGlass,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.55)',
-    gap: 10,
-    ...shadows.sm,
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
+    maxWidth: 380,
+    padding: spacing.lg,
+    borderRadius: radii.xl,
+    backgroundColor: colors.white,
+    gap: spacing.sm,
   },
   confirmIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(11, 42, 67, 0.06)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(11, 42, 67, 0.08)',
+    backgroundColor: colors.errorLight,
   },
-  confirmTitle: {
-    fontFamily: typography.fonts.displaySemibold,
-    fontSize: 17,
-    lineHeight: 22,
-    letterSpacing: -0.2,
-    color: colors.navy,
-  },
+  confirmTitle: { fontFamily: typography.fonts.semibold, fontSize: 17, color: colors.navy },
   confirmBody: {
     fontFamily: typography.fonts.regular,
-    fontSize: 13.5,
-    lineHeight: 20,
-    letterSpacing: 0.1,
-    color: 'rgba(11, 42, 67, 0.62)',
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.textSecondary,
   },
   confirmError: { fontFamily: typography.fonts.semibold, fontSize: 13, color: colors.error },
   confirmActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 8,
-    marginTop: 8,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   confirmBtn: {
-    minHeight: 40,
-    paddingHorizontal: 16,
-    borderRadius: radii.full,
+    minHeight: 44,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirmBtnQuiet: {
-    backgroundColor: 'transparent',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(11, 42, 67, 0.14)',
-  },
-  confirmBtnQuietText: {
-    fontFamily: typography.fonts.medium,
-    fontSize: 13,
-    letterSpacing: 0.15,
-    color: colors.navy,
-  },
-  confirmBtnDanger: {
-    backgroundColor: 'rgba(180, 35, 24, 0.92)',
-  },
-  confirmBtnDangerText: {
-    fontFamily: typography.fonts.semibold,
-    fontSize: 13,
-    letterSpacing: 0.15,
-    color: colors.white,
-  },
-  confirmBtnPressed: {
-    opacity: 0.82,
-  },
+  confirmBtnQuiet: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  confirmBtnQuietText: { fontFamily: typography.fonts.semibold, fontSize: 14, color: colors.navy },
+  confirmBtnDanger: { backgroundColor: colors.error },
+  confirmBtnDangerText: { fontFamily: typography.fonts.semibold, fontSize: 14, color: colors.white },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1191,10 +1234,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   send: {
-    width: 44,
-    height: 44,
-    marginBottom: 0,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    marginBottom: 2,
+    borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1203,8 +1246,6 @@ const styles = StyleSheet.create({
   sendHit: {
     width: '100%',
     height: '100%',
-    minWidth: 44,
-    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

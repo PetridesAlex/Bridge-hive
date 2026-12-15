@@ -225,6 +225,14 @@ export async function signInWithGoogleOAuth(
       return { error: workerGoogleOAuthErrorMessage('default') };
     }
 
+    // Web popups are blocked: PKCE setup awaits before window.open, so the
+    // click gesture is gone. A full-page redirect is not blocked, and
+    // /auth/callback exchanges the code when Google returns.
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.location.assign(data.url);
+      return {};
+    }
+
     const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
 
     if (result.type === 'cancel' || result.type === 'dismiss') {

@@ -28,12 +28,14 @@ import { AppScreen } from '@/components/ui/AppScreen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { colors, shadows, spacing, typography } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { navigateBack } from '@/lib/navigation';
 import { useTranslation } from '@/i18n/locale-provider';
 import {
   createDeletionClientRequestId,
   detectAuthProviderKind,
   requestWorkerAccountDeletion,
 } from '@/lib/account-deletion';
+import { signInWithAppleNative } from '@/lib/apple-auth';
 import { signInWithGoogleOAuth } from '@/lib/oauth';
 import { clearPendingShiftRoute } from '@/lib/push/pending-shift';
 import { supabase } from '@/lib/supabase';
@@ -157,11 +159,7 @@ function SoftButton({
 }
 
 function leaveDeleteAccount() {
-  if (router.canGoBack()) {
-    router.back();
-    return;
-  }
-  router.replace('/(tabs)/profile');
+  navigateBack('/(tabs)/profile');
 }
 
 export default function DeleteAccountScreen() {
@@ -175,6 +173,7 @@ export default function DeleteAccountScreen() {
   const [resultMessage, setResultMessage] = useState<string | null>(null);
   const [reauthBusy, setReauthBusy] = useState(false);
   const requestIdRef = useRef<string | null>(null);
+  const appleAuthorizationCodeRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
   const pulse = useSharedValue(0);
   const progress = useSharedValue(0);
@@ -302,6 +301,18 @@ export default function DeleteAccountScreen() {
         return;
       }
 
+      if (provider === 'apple') {
+        const result = await signInWithAppleNative();
+        if (result.cancelled) return;
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        appleAuthorizationCodeRef.current = result.authorizationCode ?? null;
+        setStep('final');
+        return;
+      }
+
       setError(t('profile.deleteAccountReauthFailed'));
     } finally {
       setReauthBusy(false);
@@ -318,7 +329,10 @@ export default function DeleteAccountScreen() {
       if (!requestIdRef.current) {
         requestIdRef.current = createDeletionClientRequestId();
       }
-      const result = await requestWorkerAccountDeletion(requestIdRef.current);
+      const result = await requestWorkerAccountDeletion(
+        requestIdRef.current,
+        appleAuthorizationCodeRef.current,
+      );
 
       if (result.status === 'completed') {
         setResultMessage(result.message ?? t('profile.deleteAccountSuccessBody'));
@@ -463,7 +477,9 @@ export default function DeleteAccountScreen() {
             <Text style={styles.lead}>
               {provider === 'google'
                 ? t('profile.deleteAccountReauthGoogle')
-                : t('profile.deleteAccountReauthEmail')}
+                : provider === 'apple'
+                  ? t('profile.deleteAccountReauthApple')
+                  : t('profile.deleteAccountReauthEmail')}
             </Text>
             {provider === 'email' ? (
               <TextInput

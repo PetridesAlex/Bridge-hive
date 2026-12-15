@@ -1,7 +1,7 @@
 import { type PayoutAccountStatusInput } from '@bridge-hive/domain';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -41,6 +41,11 @@ import {
 import { submitPayoutAccount } from '@/lib/rpcs';
 import { useTranslation } from '@/i18n/locale-provider';
 import { useAuth } from '@/providers/AuthProvider';
+
+function firstParam(value?: string | string[]) {
+  if (Array.isArray(value)) return value[0] ?? '';
+  return value ?? '';
+}
 
 function statusTone(status: PayoutAccountStatusInput): {
   label: string;
@@ -179,7 +184,29 @@ export default function PayoutSetupScreen() {
     isAppReviewDemo,
   } = useAuth();
   const { t } = useTranslation();
-  const { account, refresh } = usePayouts(user?.id);
+  const { account, loading: accountLoading, refresh } = usePayouts(user?.id);
+  const routeHint = useLocalSearchParams<{
+    knownStatus?: string | string[];
+    maskedIban?: string | string[];
+    holderName?: string | string[];
+    submittedAt?: string | string[];
+    approvedAt?: string | string[];
+  }>();
+  const knownStatus = firstParam(routeHint.knownStatus);
+  const seeded =
+    knownStatus === ''
+      ? null
+      : {
+          status: knownStatus === 'none' ? null : knownStatus,
+          masked_iban: firstParam(routeHint.maskedIban) || null,
+          account_holder_name: firstParam(routeHint.holderName) || null,
+          created_at: firstParam(routeHint.submittedAt) || null,
+          verified_at: firstParam(routeHint.approvedAt) || null,
+          rejection_reason: null as string | null,
+        };
+  /** Server record wins. The More row's hint paints the same screen on the first frame. */
+  const record = account ?? seeded;
+  const waitingForAccount = accountLoading && !record;
   const [holderName, setHolderName] = useState('');
   const [ibanInput, setIbanInput] = useState('');
   const [proofPath, setProofPath] = useState<string>();
@@ -190,10 +217,10 @@ export default function PayoutSetupScreen() {
   const [message, setMessage] = useState<string>();
 
   useEffect(() => {
-    if (account?.account_holder_name) {
-      setHolderName(account.account_holder_name);
+    if (record?.account_holder_name) {
+      setHolderName(record.account_holder_name);
     }
-  }, [account?.account_holder_name]);
+  }, [record?.account_holder_name]);
 
   const returnToAccountSetup = !isVerified;
   const goBack = () => {
@@ -207,12 +234,12 @@ export default function PayoutSetupScreen() {
 
   // Resubmit only when unset or correction required — pending/verified stay view-only.
   const canEdit = canEditPayoutAccount(
-    account?.status as PayoutAccountStatusInput | undefined,
+    record?.status as PayoutAccountStatusInput | undefined,
   );
 
   const tone = useMemo(
-    () => statusTone((account?.status as PayoutAccountStatusInput) ?? null),
-    [account?.status],
+    () => statusTone((record?.status as PayoutAccountStatusInput) ?? null),
+    [record?.status],
   );
 
   const onPickProof = useCallback(async (source: 'file' | 'image') => {
@@ -307,6 +334,13 @@ export default function PayoutSetupScreen() {
         showBack
         onBack={goBack}
       />
+      {waitingForAccount ? (
+        <View style={styles.waitingCard}>
+          <ActivityIndicator color={colors.tealStrong} />
+        </View>
+      ) : null}
+      {!waitingForAccount ? (
+      <>
       {isAppReviewDemo ? <AppReviewDemoBanner /> : null}
 
       <View style={styles.hero}>
@@ -331,48 +365,48 @@ export default function PayoutSetupScreen() {
             <Ionicons name={tone.icon} size={13} color={tone.fg} />
             <Text style={[styles.statusText, { color: tone.fg }]}>{tone.label}</Text>
           </View>
-          {account?.masked_iban ? (
-            <Text style={styles.maskedIban}>{account.masked_iban}</Text>
+          {record?.masked_iban ? (
+            <Text style={styles.maskedIban}>{record.masked_iban}</Text>
           ) : null}
         </View>
       </View>
 
       <View style={styles.card}>
-        {(account?.account_holder_name || account?.created_at || account?.verified_at) && (
+        {(record?.account_holder_name || record?.created_at || record?.verified_at) && (
           <View style={styles.metaBlock}>
-            {account?.account_holder_name ? (
+            {record?.account_holder_name ? (
               <View style={styles.metaRow}>
                 <Text style={styles.metaLabel}>{t('payout.holder')}</Text>
-                <Text style={styles.metaValue}>{account.account_holder_name}</Text>
+                <Text style={styles.metaValue}>{record.account_holder_name}</Text>
               </View>
             ) : null}
-            {account?.created_at ? (
+            {record?.created_at ? (
               <View style={styles.metaRow}>
                 <Text style={styles.metaLabel}>{t('payout.submitted')}</Text>
                 <Text style={styles.metaValue}>
-                  {new Date(account.created_at).toLocaleDateString()}
+                  {record.created_at ? new Date(record.created_at).toLocaleDateString() : ''}
                 </Text>
               </View>
             ) : null}
-            {account?.verified_at ? (
+            {record?.verified_at ? (
               <View style={styles.metaRow}>
                 <Text style={styles.metaLabel}>{t('payout.approved')}</Text>
                 <Text style={styles.metaValue}>
-                  {new Date(account.verified_at).toLocaleDateString()}
+                  {record.verified_at ? new Date(record.verified_at).toLocaleDateString() : ''}
                 </Text>
               </View>
             ) : null}
           </View>
         )}
 
-        {account?.rejection_reason ||
-        account?.status === 'rejected' ||
-        account?.status === 'failed' ? (
+        {record?.rejection_reason ||
+        record?.status === 'rejected' ||
+        record?.status === 'failed' ? (
           <View style={styles.rejectBox}>
             <Ionicons name="alert-circle" size={16} color={colors.error} />
             <View style={styles.rejectCopy}>
-              {account?.rejection_reason ? (
-                <Text style={styles.reason}>{account.rejection_reason}</Text>
+              {record?.rejection_reason ? (
+                <Text style={styles.reason}>{record.rejection_reason}</Text>
               ) : null}
               <Text style={styles.reasonFollowUp}>{t('payout.updateAgain')}</Text>
             </View>
@@ -458,7 +492,7 @@ export default function PayoutSetupScreen() {
 
             <SubmitPayoutButton
               label={
-                account?.status === 'rejected' ? t('payout.resubmit') : t('payout.submit')
+                record?.status === 'rejected' ? t('payout.resubmit') : t('payout.submit')
               }
               loading={saving}
               onPress={() => void onSubmit()}
@@ -467,17 +501,17 @@ export default function PayoutSetupScreen() {
         ) : (
           <View style={styles.lockBox}>
             <Ionicons
-              name={account?.status === 'verified' ? 'lock-closed' : 'time'}
+              name={record?.status === 'verified' ? 'lock-closed' : 'time'}
               size={16}
-              color={account?.status === 'verified' ? colors.success : colors.tealStrong}
+              color={record?.status === 'verified' ? colors.success : colors.tealStrong}
             />
             <Text style={styles.lockText}>
-              {account?.status === 'pending'
+              {record?.status === 'pending'
                 ? 'Your payout account has been submitted for BridgeHive review. You can safely sign out and return later to check your status.'
-                : account?.status === 'suspended'
+                : record?.status === 'suspended'
                   ? 'This payout account is suspended. Contact BridgeHive support for help.'
                   : 'Your payout account is approved for platform use.'}
-              {account?.status === 'verified' && isVerified
+              {record?.status === 'verified' && isVerified
                 ? ' Earnings history is available under Money.'
                 : ''}
             </Text>
@@ -489,11 +523,22 @@ export default function PayoutSetupScreen() {
           </Text>
         ) : null}
       </View>
+      </>
+      ) : null}
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  waitingCard: {
+    minHeight: 180,
+    borderRadius: radii.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: 'rgba(20, 169, 181, 0.16)',
+  },
   hero: {
     borderRadius: radii.xl,
     overflow: 'hidden',

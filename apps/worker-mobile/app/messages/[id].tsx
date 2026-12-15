@@ -5,6 +5,7 @@ import {
   applyOptimisticReaction,
   beginOutgoingMessage,
   canDeleteMessage,
+  canEditMessage,
   canReactToMessage,
   createSendLock,
   createThreadRequestGuard,
@@ -36,6 +37,7 @@ import {
   clearConversationForMe,
   clearMessageReaction,
   deleteConversationMessage,
+  editConversationMessage,
   listConversationMessages,
   listMessageReactionSummaries,
   listMyMessagingConversations,
@@ -67,6 +69,7 @@ export default function MessageThreadScreen() {
   const [title, setTitle] = useState('');
   const [messages, setMessages] = useState<LocalMessagingMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState<LocalMessagingMessage | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   // Load errors (tap = retry load) are kept separate from send errors.
@@ -325,7 +328,64 @@ export default function MessageThreadScreen() {
     }
   };
 
+  const onBeginEdit = (message: LocalMessagingMessage) => {
+    if (!canEditMessage(message, user?.id)) return;
+    setEditing(message);
+    setDraft(message.body);
+    setSendError(null);
+  };
+
+  const onCancelEdit = () => {
+    setEditing(null);
+    setDraft('');
+    setSendError(null);
+  };
+
+  const onSaveEdit = async (target: LocalMessagingMessage) => {
+    const normalized = normalizeMessageBody(draft);
+    if (!normalized.ok || !canEditMessage(target, user?.id)) {
+      if (!normalized.ok && normalized.error === 'too_long') setSendError(t('messages.tooLong'));
+      return;
+    }
+    if (normalized.body === target.body) {
+      onCancelEdit();
+      return;
+    }
+    if (!sendLockRef.current.acquire()) return;
+    setSending(true);
+    try {
+      const result = await editConversationMessage(target.id, normalized.body);
+      if (result.unavailable) {
+        setSendError(t('messages.editUnavailable'));
+        return;
+      }
+      if (result.error || !result.data) {
+        setSendError(t('messages.editFailed'));
+        return;
+      }
+      const saved = result.data;
+      setMessages((prev) =>
+        prev.map((row) =>
+          row.id === target.id ? { ...row, body: saved.body, editedAt: saved.editedAt } : row,
+        ),
+      );
+      setEditing(null);
+      setDraft('');
+      setSendError(null);
+      void load();
+    } catch {
+      setSendError(t('messages.editFailed'));
+    } finally {
+      sendLockRef.current.release();
+      setSending(false);
+    }
+  };
+
   const onSend = async () => {
+    if (editing) {
+      await onSaveEdit(editing);
+      return;
+    }
     if (!sendLockRef.current.acquire()) return;
     const normalized = normalizeMessageBody(draft);
     if (!normalized.ok || !user?.id) {
@@ -511,6 +571,9 @@ export default function MessageThreadScreen() {
         deletesEnabled={!isAppReviewDemo && deletesEnabled && !areMessagingDeletesUnavailable()}
         onDeleteMessage={onDeleteMessage}
         onDeleteChat={onDeleteChat}
+        editing={Boolean(editing)}
+        onBeginEdit={onBeginEdit}
+        onCancelEdit={onCancelEdit}
         copy={{
           organization: t('messages.organization'),
           conversationSubtitle: t('messages.conversationSubtitle'),
@@ -537,6 +600,10 @@ export default function MessageThreadScreen() {
           react: t('messages.react'),
           reactionPickerTitle: t('messages.reactionPickerTitle'),
           clearReaction: t('messages.clearReaction'),
+          editMessage: t('messages.editMessage'),
+          editingMessage: t('messages.editingMessage'),
+          edited: t('messages.edited'),
+          cancelEdit: t('messages.cancelEdit'),
           deleteMessage: t('messages.deleteMessage'),
           deleteMessageTitle: t('messages.deleteMessageTitle'),
           deleteMessageBody: t('messages.deleteMessageBody'),

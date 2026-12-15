@@ -2,28 +2,22 @@ import { router, type Href } from 'expo-router';
 import { Platform } from 'react-native';
 
 /**
- * Pop when Expo has history; otherwise land on a known screen.
- * On web, `router.back()` can no-op even when the browser history looks non-empty
- * (Expo Router stack ≠ `window.history`), so we fall through to `replace`.
+ * One step back to the screen the person just left.
+ * On web, the browser history is the source of truth. Replacing the route when
+ * the URL has not changed yet sends people to Home instead of that screen.
  */
 export function navigateBack(fallback: Href = '/(tabs)') {
-  const before =
-    Platform.OS === 'web' && typeof window !== 'undefined'
-      ? `${window.location.pathname}${window.location.search}`
-      : null;
+  if (
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    window.history.length > 1
+  ) {
+    window.history.back();
+    return;
+  }
 
   if (router.canGoBack()) {
     router.back();
-    if (before) {
-      // History updates asynchronously on web; one animation frame is too early and
-      // would replace() right after a successful pop (double navigation).
-      setTimeout(() => {
-        const after = `${window.location.pathname}${window.location.search}`;
-        if (after === before) {
-          router.replace(fallback);
-        }
-      }, 300);
-    }
     return;
   }
 

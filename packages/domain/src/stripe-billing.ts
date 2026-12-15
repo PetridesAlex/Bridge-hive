@@ -285,7 +285,7 @@ export function checkoutIdempotencyKey(
     // Session retrieve failed — treat as not reusable.
     return `invoice-checkout-${invoiceId}-${priorCheckoutSessionId}`;
   }
-  return `invoice-checkout-${invoiceId}-v1`;
+  return `invoice-checkout-${invoiceId}-v10`;
 }
 
 /** Bounded pending-confirmation poll (return URL never marks paid). */

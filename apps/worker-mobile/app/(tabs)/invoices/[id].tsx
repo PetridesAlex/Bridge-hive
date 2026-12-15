@@ -465,6 +465,11 @@ export default function InvoiceDetailScreen() {
     status !== 'paid';
   const payLabel = `Pay ${formatMoney(invoice.commission_amount_minor, invoice.currency)}`;
   const grossLabel = formatMoney(invoice.gross_amount_minor, invoice.currency);
+  const rateBps = invoice.commission_rate_bps;
+  const rateLabel =
+    typeof rateBps === 'number'
+      ? `${(rateBps / 100).toFixed(rateBps % 100 === 0 ? 0 : 2)}%`
+      : '—';
   const commissionContext = `Percentage of ${grossLabel} approved gross pay`;
   const shiftTitle = shift?.title?.trim() ?? '';
   const showShiftTitle = shiftTitle.length > 0 && shiftTitle.toLowerCase() !== 'shift';
@@ -538,7 +543,7 @@ export default function InvoiceDetailScreen() {
         ) : null}
         {isSandboxInvoice && !demoInvoice ? (
           <Banner
-            variant="warning"
+            variant="sandbox"
             title="TEST PAYMENT — SANDBOX ONLY"
             body="This invoice is isolated from live billing. Paying it never settles a real commission invoice, clears real debt, or changes marketplace standing."
           />
@@ -569,6 +574,7 @@ export default function InvoiceDetailScreen() {
           statusTone={toneForStatus(status)}
           statusIcon={iconForStatus(status)}
           pulse={status === 'open' || status === 'payment_processing'}
+          intense={status === 'payment_processing'}
           context={commissionContext}
           stateLine={invoiceStateLine(status, invoice.due_at, invoice.paid_at)}
         />
@@ -596,7 +602,7 @@ export default function InvoiceDetailScreen() {
           <SectionCardHeader icon="calculator-outline" eyebrow="Calculation" />
           <View style={styles.calcPad}>
             <KeyValueRow label="Approved gross pay" value={grossLabel} />
-            <KeyValueRow label="Commission rate" value="%" />
+            <KeyValueRow label="Commission rate" value={rateLabel} />
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>You pay Bridge Hive</Text>

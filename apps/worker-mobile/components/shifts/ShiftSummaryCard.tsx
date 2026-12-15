@@ -158,14 +158,6 @@ export function ShiftSummaryCard({
             pressed && styles.cardPressed,
           ]}
         >
-          <LinearGradient
-            pointerEvents="none"
-            colors={['rgba(11, 42, 67, 0.03)', 'rgba(20, 169, 181, 0.06)', 'transparent']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFillObject}
-          />
-
           <View style={styles.compactTop}>
             <View style={styles.compactTitleCol}>
               <Text style={styles.compactTitle} numberOfLines={1}>
@@ -553,9 +545,12 @@ const styles = StyleSheet.create({
     ...shadows.md,
   },
   cardCompact: {
+    backgroundColor: colors.white,
     borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(11, 42, 67, 0.10)',
+    borderWidth: 1,
+    borderColor: '#D5DEE6',
+    borderLeftWidth: 3,
+    borderLeftColor: colors.navy,
     overflow: 'hidden',
     ...shadows.sm,
   },

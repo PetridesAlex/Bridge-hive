@@ -196,6 +196,20 @@ export default function SupportScreen() {
         </View>
       </Animated.View>
 
+      <Pressable
+        onPress={() => router.push('/guide')}
+        accessibilityRole="button"
+        accessibilityLabel={t('guide.entryMore')}
+        style={styles.guideEntry}
+      >
+        <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.navy} />
+        <View style={styles.guideCopy}>
+          <Text style={styles.contactTitle}>{t('guide.entryMore')}</Text>
+          <Text style={styles.contactHint}>{t('guide.entryMoreSubtitle')}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={colors.navy} />
+      </Pressable>
+
       <Text style={styles.group}>{t('support.topics')}</Text>
       <View style={styles.topicStack}>
         {topics.map((topic, index) => (
@@ -274,6 +288,22 @@ export default function SupportScreen() {
 }
 
 const styles = StyleSheet.create({
+  guideEntry: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: 18,
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(11, 42, 67, 0.12)',
+    marginBottom: spacing.md,
+  },
+  guideCopy: {
+    flex: 1,
+    gap: 2,
+  },
   hero: {
     flexDirection: 'row',
     alignItems: 'flex-start',

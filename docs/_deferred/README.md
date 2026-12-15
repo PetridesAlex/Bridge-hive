@@ -1,11 +1,11 @@
-# Deferred release packages (not active)
+# Deferred release packages
 
-These artifacts are **source-preserved** in the release candidate but are **not** part of the active migration set or deployed Edge Functions.
+These artifacts are **source-preserved** outside the active migration set.
 
 | Package | Path | Status |
 | --- | --- | --- |
-| Worker self-service account deletion SQL | `migrations/20261113170000_worker_self_service_account_deletion.sql` | UNAPPLIED — needs separate approval |
-| `delete-worker-account` Edge Function | `functions/delete-worker-account/` | NOT DEPLOYED — needs separate approval |
+| Worker self-service account deletion SQL | `migrations/20261113170000_worker_self_service_account_deletion.sql` | APPLIED 2026-12-15 by direct SQL (not in migration history) to Bridge-Hive-Test, then Bridge-Hive production. Ledger `worker_id` has no foreign key so the row survives Auth removal. |
+| `delete-worker-account` Edge Function | `supabase/functions/delete-worker-account/` (the copy under `functions/` here is the pre-approval snapshot) | DEPLOYED 2026-12-15 to Bridge-Hive-Test and Bridge-Hive production. End-to-end deletion verified on Bridge-Hive-Test. |
 | Maps coordinates SQL | (not copied; remains on dirty primary as `042_location_coordinates.sql`) | Deferred |
 
-Do not move these into `supabase/migrations/` or deploy without an explicit approval scoped to that package.
+Do not move remaining deferred packages into `supabase/migrations/` or deploy them without an explicit approval scoped to that package.

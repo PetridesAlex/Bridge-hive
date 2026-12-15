@@ -63,6 +63,12 @@ function mapMessageRow(raw: Record<string, unknown>): OrgWorkerMessageRow {
         : typeof raw.deleted_at === 'string'
           ? raw.deleted_at
           : null,
+    editedAt:
+      typeof raw.editedAt === 'string'
+        ? raw.editedAt
+        : typeof raw.edited_at === 'string'
+          ? raw.edited_at
+          : null,
     senderName:
       typeof raw.senderName === 'string'
         ? raw.senderName
@@ -236,6 +242,31 @@ function noteDeleteUnavailable(errorMessage: string | null | undefined) {
 
 export function areMessagingDeletesUnavailable() {
   return deleteUnavailableLogged;
+}
+
+/** The sender replaces their own message text. The server checks ownership. */
+export async function editConversationMessage(messageId: string, body: string) {
+  const { data, error } = await supabase.rpc(
+    'edit_org_worker_message' as never,
+    { p_message_id: messageId, p_body: body } as never,
+  );
+  if (error) {
+    const missing = error.message.toLowerCase().includes('edit_org_worker_message');
+    return {
+      data: null as { body: string; editedAt: string | null } | null,
+      error: error.message,
+      unavailable: missing,
+    };
+  }
+  const row = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+  return {
+    data: {
+      body: typeof row?.body === 'string' ? row.body : body,
+      editedAt: typeof row?.editedAt === 'string' ? row.editedAt : new Date().toISOString(),
+    },
+    error: null as string | null,
+    unavailable: false,
+  };
 }
 
 /** The sender erases their own message for both sides. The server checks ownership. */

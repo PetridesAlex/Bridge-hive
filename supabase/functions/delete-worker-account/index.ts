@@ -2,10 +2,11 @@
 // Authenticated worker self-service account deletion.
 // Derives the target UUID from the verified JWT only — never from client body.
 // Auth Admin runs only after owned-file cleanup. The ledger is marked completed
-// only after Auth removal is confirmed. Not deployed.
+// only after Auth removal is confirmed.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
+import { appleRevokeConfigFromEnv, revokeAppleAuthorization } from './apple-revoke.ts';
 import { gateDeletionRequest } from './reauth-gate.ts';
 
 const corsHeaders = {
@@ -159,7 +160,7 @@ Deno.serve(async (req) => {
       return json({ error: 'unauthorized' }, 401);
     }
 
-    let body: { client_request_id?: string } = {};
+    let body: { client_request_id?: string; apple_authorization_code?: string } = {};
     try {
       body = await req.json();
     } catch {
@@ -323,6 +324,11 @@ Deno.serve(async (req) => {
       );
     }
 
+    const appleRevoke = await revokeAppleAuthorization(
+      body.apple_authorization_code,
+      appleRevokeConfigFromEnv((name) => Deno.env.get(name)),
+    );
+
     const { error: finalizeError } = await admin.rpc('finalize_worker_account_deletion', {
       p_worker_id: userId,
       p_client_request_id: clientRequestId,
@@ -344,6 +350,7 @@ Deno.serve(async (req) => {
       status: 'completed',
       request_id: prepared.request_id,
       message: 'Your account has been deleted.',
+      apple_revoke: appleRevoke,
       financial_records_erased: false,
       messages_deleted: false,
       not_deleted: [...NOT_DELETED_WITH_WORKER],

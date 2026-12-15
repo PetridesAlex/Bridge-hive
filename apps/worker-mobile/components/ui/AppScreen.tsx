@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTabBarScrollInset } from '@/components/navigation/AnimatedTabBar';
 import { HiveFlowBackground } from '@/components/brand/HiveFlowBackground';
 import { ScreenEnter } from '@/components/ui/ScreenEnter';
-import { spacing } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
 import { type ContentKind, useLayout } from '@/hooks/useLayout';
 
 type Props = {
@@ -106,6 +106,7 @@ export function AppScreen({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    backgroundColor: colors.background,
   },
   tint: {
     ...StyleSheet.absoluteFillObject,

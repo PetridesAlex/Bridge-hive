@@ -12,14 +12,12 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
   Text,
   TextInput,
   View,
-  type ViewStyle,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -92,15 +90,18 @@ function ConversationRow({
 }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
-  const unreadPulse = useSharedValue(reduced || item.unreadCount === 0 ? 0 : 0.35);
+  const unreadPulse = useSharedValue(0);
 
   useEffect(() => {
-    if (reduced || item.unreadCount === 0) {
+    if (reduced) {
       unreadPulse.value = 0;
       return;
     }
     unreadPulse.value = withRepeat(
-      withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.quad) }),
+      withTiming(1, {
+        duration: item.unreadCount > 0 ? 1600 : 2200,
+        easing: Easing.inOut(Easing.quad),
+      }),
       -1,
       true,
     );
@@ -110,8 +111,8 @@ function ConversationRow({
     transform: [{ scale: scale.value }],
   }));
   const pulseStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(unreadPulse.value, [0, 1], [0.2, 0.55]),
-    transform: [{ scale: interpolate(unreadPulse.value, [0, 1], [1, 1.22]) }],
+    opacity: interpolate(unreadPulse.value, [0, 1], [0.28, 0.85]),
+    transform: [{ scale: interpolate(unreadPulse.value, [0, 1], [1, 1.08]) }],
   }));
 
   const name = item.organizationName?.trim() || copy.organization;
@@ -141,17 +142,10 @@ function ConversationRow({
       >
         {unread ? <View style={styles.unreadRail} /> : null}
         <View style={styles.avatarWrap}>
-          {unread ? (
-            <Animated.View pointerEvents="none" style={[styles.avatarPulse, pulseStyle]} />
-          ) : null}
-          <LinearGradient
-            colors={unread ? ['#0B2A43', '#0E4A5C'] : ['#123A5C', '#0B2A43']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.avatar, unread && styles.avatarUnread]}
-          >
+          <Animated.View pointerEvents="none" style={[styles.avatarPulse, pulseStyle]} />
+          <View style={styles.avatar}>
             <Text style={styles.avatarText}>{messagingInitials(name)}</Text>
-          </LinearGradient>
+          </View>
         </View>
         <View style={styles.rowBody}>
           <View style={styles.rowTop}>
@@ -161,10 +155,27 @@ function ConversationRow({
             {when ? (
               <Text style={[styles.time, unread && styles.timeUnread]}>{when}</Text>
             ) : null}
+            {onRequestDelete ? (
+              <Pressable
+                onPress={() => onRequestDelete(item.id)}
+                hitSlop={10}
+                style={styles.rowDelete}
+                accessibilityRole="button"
+                accessibilityLabel={copy.deleteChat}
+              >
+                <Ionicons name="trash" size={13} color={colors.white} />
+              </Pressable>
+            ) : null}
+          </View>
+          <View style={styles.orgRow}>
+            <View style={styles.orgDot} />
+            <Text style={styles.orgMeta} numberOfLines={1}>
+              {copy.organization}
+            </Text>
           </View>
           {preview || unread ? (
             <View style={styles.rowBottom}>
-              <Text style={[styles.preview, unread && styles.previewUnread]} numberOfLines={1}>
+              <Text style={[styles.preview, unread && styles.previewUnread]} numberOfLines={2}>
                 {preview || copy.newMessages}
               </Text>
               {unread ? (
@@ -173,23 +184,14 @@ function ConversationRow({
                     {item.unreadCount > 99 ? '99+' : item.unreadCount}
                   </Text>
                 </View>
-              ) : null}
+              ) : (
+                <Ionicons name="chevron-forward" size={14} color="rgba(11,42,67,0.28)" />
+              )}
             </View>
           ) : (
             <Text style={styles.previewQuiet}>{copy.noMessagesYet}</Text>
           )}
         </View>
-        {onRequestDelete ? (
-          <Pressable
-            onPress={() => onRequestDelete(item.id)}
-            hitSlop={12}
-            style={({ pressed }) => [styles.rowDelete, pressed && styles.rowDeletePressed]}
-            accessibilityRole="button"
-            accessibilityLabel={copy.deleteChat}
-          >
-            <Ionicons name="trash-outline" size={15} color="rgba(11, 42, 67, 0.34)" />
-          </Pressable>
-        ) : null}
       </Pressable>
     </Animated.View>
   );
@@ -328,7 +330,6 @@ export function InboxView({
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          ItemSeparatorComponent={() => <View style={styles.rowSep} />}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.teal} />
           }
@@ -384,7 +385,7 @@ export function InboxView({
         <Pressable style={styles.deleteBackdrop} onPress={closeDelete}>
           <Pressable style={styles.deleteCard} onPress={(e) => e.stopPropagation()}>
             <View style={styles.deleteIcon}>
-              <Ionicons name="trash-outline" size={18} color="rgba(11, 42, 67, 0.55)" />
+              <Ionicons name="trash-outline" size={20} color={colors.error} />
             </View>
             <Text style={styles.deleteTitle}>{copy.deleteChatTitle}</Text>
             <Text style={styles.deleteBody}>{copy.deleteChatBody}</Text>
@@ -393,11 +394,7 @@ export function InboxView({
               <Pressable
                 onPress={closeDelete}
                 disabled={deleteBusy}
-                style={({ pressed }) => [
-                  styles.deleteBtn,
-                  styles.deleteBtnQuiet,
-                  pressed && styles.deleteBtnPressed,
-                ]}
+                style={[styles.deleteBtn, styles.deleteBtnQuiet]}
                 accessibilityRole="button"
               >
                 <Text style={styles.deleteBtnQuietText}>{copy.cancel}</Text>
@@ -405,12 +402,7 @@ export function InboxView({
               <Pressable
                 onPress={() => void confirmDelete()}
                 disabled={deleteBusy}
-                style={({ pressed }) => [
-                  styles.deleteBtn,
-                  styles.deleteBtnDanger,
-                  deleteBusy && { opacity: 0.55 },
-                  pressed && !deleteBusy && styles.deleteBtnPressed,
-                ]}
+                style={[styles.deleteBtn, styles.deleteBtnDanger, deleteBusy && { opacity: 0.6 }]}
                 accessibilityRole="button"
               >
                 <Text style={styles.deleteBtnDangerText}>
@@ -425,114 +417,86 @@ export function InboxView({
   );
 }
 
-/** Frosted confirm card — denser wash on native where blur is unavailable. */
-const deleteGlass: ViewStyle =
-  Platform.OS === 'web'
-    ? ({
-        backgroundColor: 'rgba(255, 255, 255, 0.42)',
-        backdropFilter: 'blur(22px) saturate(1.4)',
-      } as ViewStyle)
-    : { backgroundColor: 'rgba(255, 255, 255, 0.88)' };
-
 const styles = StyleSheet.create({
   rowDelete: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    marginLeft: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
-    flexShrink: 0,
-  },
-  rowDeletePressed: {
-    backgroundColor: 'rgba(11, 42, 67, 0.06)',
+    backgroundColor: colors.error,
+    borderWidth: 1,
+    borderColor: '#8F1A12',
   },
   deleteBackdrop: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
-    backgroundColor: 'rgba(7, 29, 48, 0.28)',
+    backgroundColor: 'rgba(7,29,48,0.55)',
   },
   deleteCard: {
     width: '100%',
-    maxWidth: 360,
-    paddingVertical: 22,
-    paddingHorizontal: 22,
-    borderRadius: 22,
-    ...deleteGlass,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.55)',
-    gap: 10,
-    ...shadows.sm,
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
+    maxWidth: 380,
+    padding: spacing.lg,
+    borderRadius: radii.xl,
+    backgroundColor: colors.white,
+    gap: spacing.sm,
   },
   deleteIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(11, 42, 67, 0.06)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(11, 42, 67, 0.08)',
+    backgroundColor: colors.errorLight,
   },
   deleteTitle: {
-    fontFamily: typography.fonts.displaySemibold,
     fontSize: 17,
-    lineHeight: 22,
-    letterSpacing: -0.2,
+    fontWeight: '700',
     color: colors.navy,
   },
   deleteBody: {
-    fontFamily: typography.fonts.regular,
-    fontSize: 13.5,
-    lineHeight: 20,
-    letterSpacing: 0.1,
-    color: 'rgba(11, 42, 67, 0.62)',
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.textSecondary,
   },
   deleteErrorText: {
-    fontFamily: typography.fonts.semibold,
     fontSize: 13,
+    fontWeight: '600',
     color: colors.error,
   },
   deleteActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 8,
-    marginTop: 8,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   deleteBtn: {
-    minHeight: 40,
-    paddingHorizontal: 16,
-    borderRadius: radii.full,
+    minHeight: 44,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   deleteBtnQuiet: {
-    backgroundColor: 'transparent',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(11, 42, 67, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(11,42,67,0.14)',
+    backgroundColor: colors.white,
   },
   deleteBtnQuietText: {
-    fontFamily: typography.fonts.medium,
-    fontSize: 13,
-    letterSpacing: 0.15,
+    fontSize: 14,
+    fontWeight: '600',
     color: colors.navy,
   },
   deleteBtnDanger: {
-    backgroundColor: 'rgba(180, 35, 24, 0.92)',
+    backgroundColor: colors.error,
   },
   deleteBtnDangerText: {
-    fontFamily: typography.fonts.semibold,
-    fontSize: 13,
-    letterSpacing: 0.15,
-    color: colors.white,
-  },
-  deleteBtnPressed: {
-    opacity: 0.82,
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   screen: {
     flex: 1,
@@ -622,11 +586,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.huge,
     flexGrow: 1,
   },
-  rowSep: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 54,
-    backgroundColor: 'rgba(11, 42, 67, 0.08)',
-  },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -691,74 +650,75 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    minHeight: 72,
-    marginBottom: 2,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: 'transparent',
-    overflow: 'hidden',
+    gap: spacing.md,
+    minHeight: 88,
+    marginBottom: spacing.sm + 2,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.md,
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: '#E6EBEF',
   },
   rowUnread: {
-    backgroundColor: 'rgba(255,255,255,0.55)',
+    backgroundColor: 'rgba(255,255,255,0.97)',
+    borderColor: 'rgba(11, 42, 67, 0.14)',
   },
   rowPressed: {
-    backgroundColor: 'rgba(255,255,255,0.72)',
+    opacity: 0.96,
   },
   unreadRail: {
     position: 'absolute',
     left: 0,
-    top: 16,
-    bottom: 16,
-    width: 2.5,
+    top: 14,
+    bottom: 14,
+    width: 3,
     borderRadius: 2,
-    backgroundColor: colors.tealStrong,
+    backgroundColor: colors.yellow,
   },
   avatarWrap: {
-    width: 42,
-    height: 42,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarPulse: {
     position: 'absolute',
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: 'rgba(14, 116, 128, 0.22)',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: colors.yellow,
   },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarUnread: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(14, 116, 128, 0.35)',
-  },
   avatarText: {
-    fontFamily: typography.fonts.semibold,
-    fontSize: 13,
+    fontFamily: typography.fonts.displaySemibold,
+    fontSize: 14,
+    letterSpacing: 0.4,
     color: colors.white,
   },
   rowBody: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 3,
   },
   rowTop: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   name: {
     flex: 1,
     fontFamily: typography.fonts.displaySemibold,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 21,
     letterSpacing: -0.2,
     color: colors.navy,
   },
@@ -767,47 +727,68 @@ const styles = StyleSheet.create({
   },
   time: {
     fontFamily: typography.fonts.medium,
-    fontSize: 11,
-    color: colors.textMuted,
-    flexShrink: 0,
+    fontSize: 11.5,
+    color: colors.textSecondary,
   },
   timeUnread: {
     color: colors.tealStrong,
+  },
+  orgRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  orgDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.yellow,
+  },
+  orgMeta: {
+    flex: 1,
+    fontFamily: typography.fonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textSecondary,
   },
   rowBottom: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    marginTop: 1,
   },
   preview: {
     flex: 1,
     fontFamily: typography.fonts.regular,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 13.5,
+    lineHeight: 19,
     color: colors.textSecondary,
   },
   previewUnread: {
     fontFamily: typography.fonts.medium,
-    color: 'rgba(11, 42, 67, 0.78)',
+    color: colors.navy,
   },
   previewQuiet: {
     fontFamily: typography.fonts.regular,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 13.5,
+    lineHeight: 19,
     color: colors.textMuted,
+    marginTop: 1,
   },
   badge: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 5,
+    paddingHorizontal: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 210, 90, 0.35)',
   },
   badgeText: {
     fontFamily: typography.fonts.bold,
-    fontSize: 10,
-    color: colors.white,
+    fontSize: 11,
+    color: colors.yellow,
   },
 });

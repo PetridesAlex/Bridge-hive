@@ -95,7 +95,7 @@ export function gateDeletionRequest(input: DeletionGateInput): DeletionGateResul
       body: {
         error: 'reauth_required',
         message:
-          'A password or Google sign-in from the last 10 minutes is required. An older session cannot delete the account.',
+          'A password, Google, or Apple sign-in from the last 10 minutes is required. An older session cannot delete the account.',
       },
     };
   }

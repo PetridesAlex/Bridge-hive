@@ -20,6 +20,8 @@ type Props = {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Soft live pulse — for marketplace “Open” and similar live states only. */
   pulse?: boolean;
+  /** Strong honey pill with a live pulse. For payment confirmation in progress. */
+  intense?: boolean;
   /** Solid fill using the tone foreground as background (stronger marketplace badges). */
   solid?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -42,53 +44,115 @@ export function StatusBadge({
   tone = 'neutral',
   icon,
   pulse = false,
+  intense = false,
   solid = false,
   style,
 }: Props) {
   const base = TONE[tone];
-  const palette = solid
-    ? { fg: colors.white, bg: base.fg }
-    : base;
+  const palette = intense
+    ? { fg: colors.navy, bg: colors.yellow }
+    : solid
+      ? { fg: colors.white, bg: base.fg }
+      : base;
   const reduced = useReducedMotion();
   const pulseProgress = useSharedValue(1);
+  const glow = useSharedValue(0);
 
   useEffect(() => {
-    if (!pulse || reduced) {
+    if (!pulse || reduced || intense) {
       pulseProgress.value = 1;
+    } else {
+      pulseProgress.value = withRepeat(
+        withTiming(0.35, {
+          duration: motion.duration.slow * 6,
+          easing: Easing.inOut(Easing.quad),
+        }),
+        -1,
+        true,
+      );
+    }
+    if (!intense || reduced) {
+      glow.value = 0;
       return;
     }
-    pulseProgress.value = withRepeat(
-      withTiming(0.35, {
-        duration: motion.duration.slow * 6,
-        easing: Easing.inOut(Easing.quad),
-      }),
+    glow.value = withRepeat(
+      withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }),
       -1,
       true,
     );
-  }, [pulse, pulseProgress, reduced]);
+  }, [glow, intense, pulse, pulseProgress, reduced]);
 
   const dotStyle = useAnimatedStyle(() => ({
-    opacity: pulse && !reduced ? pulseProgress.value : 1,
-    transform: [{ scale: pulse && !reduced ? 0.85 + pulseProgress.value * 0.15 : 1 }],
+    opacity: pulse && !reduced && !intense ? pulseProgress.value : 1,
+    transform: [
+      { scale: pulse && !reduced && !intense ? 0.85 + pulseProgress.value * 0.15 : 1 },
+    ],
   }));
 
-  return (
-    <View
-      style={[styles.badge, { backgroundColor: palette.bg }, style]}
+  const pillStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: intense && !reduced ? 1 + glow.value * 0.04 : 1 }],
+  }));
+
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: intense && !reduced ? 0.55 - glow.value * 0.35 : 0,
+    transform: [{ scale: intense && !reduced ? 1 + glow.value * 0.16 : 1 }],
+  }));
+
+  const badge = (
+    <Animated.View
+      style={[
+        styles.badge,
+        { backgroundColor: palette.bg },
+        intense && styles.intense,
+        intense && pillStyle,
+        style,
+      ]}
       accessibilityRole="text"
       accessibilityLabel={label}
     >
-      {pulse ? (
+      {intense ? (
+        <Ionicons name={icon ?? 'time'} size={13} color={colors.navy} />
+      ) : pulse ? (
         <Animated.View style={[styles.dot, { backgroundColor: palette.fg }, dotStyle]} />
       ) : icon ? (
         <Ionicons name={icon} size={12} color={palette.fg} />
       ) : null}
-      <Text style={[styles.text, { color: palette.fg }]}>{label}</Text>
+      <Text style={[styles.text, intense && styles.intenseText, { color: palette.fg }]}>
+        {label}
+      </Text>
+    </Animated.View>
+  );
+
+  if (!intense) return badge;
+
+  return (
+    <View style={styles.liveWrap}>
+      <Animated.View pointerEvents="none" style={[styles.ring, ringStyle]} />
+      <View style={styles.whiteGap}>{badge}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  liveWrap: {
+    alignSelf: 'flex-start',
+    flexShrink: 0,
+    position: 'relative',
+    borderRadius: radii.full,
+    margin: 2,
+  },
+  ring: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: radii.full,
+    borderWidth: 1.5,
+    borderColor: colors.honeyStrong,
+  },
+  whiteGap: {
+    margin: 4,
+    padding: 3,
+    borderRadius: radii.full,
+    backgroundColor: colors.white,
+  },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -102,6 +166,18 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
+  },
+  intense: {
+    borderWidth: 1,
+    borderColor: colors.honeyStrong,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  intenseText: {
+    fontFamily: typography.fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.1,
   },
   text: {
     fontFamily: typography.fonts.semibold,

@@ -34,6 +34,8 @@ type Props = {
   statusIcon?: React.ComponentProps<typeof StatusBadge>['icon'];
   /** Soft live pulse on the status badge (open / processing). */
   pulse?: boolean;
+  /** Strong pulsing badge for a payment that is still confirming. */
+  intense?: boolean;
   context?: string;
   stateLine?: string;
   style?: StyleProp<ViewStyle>;
@@ -64,6 +66,7 @@ export function MoneySummary({
   statusTone = 'info',
   statusIcon,
   pulse = false,
+  intense = false,
   context,
   stateLine,
   style,
@@ -125,7 +128,7 @@ export function MoneySummary({
         />
       </Animated.View>
 
-      <View style={styles.top}>
+      <View style={[styles.top, intense && styles.topClear]}>
         <View style={styles.labelRow}>
           <View style={styles.mark}>
             <Ionicons name="receipt-outline" size={14} color={colors.navy} />
@@ -133,12 +136,15 @@ export function MoneySummary({
           <Text style={styles.label}>{label}</Text>
         </View>
         {statusLabel ? (
-          <StatusBadge
-            label={statusLabel}
-            tone={statusTone}
-            icon={statusIcon}
-            pulse={pulse}
-          />
+          <View style={intense ? styles.badgeSlot : undefined}>
+            <StatusBadge
+              label={statusLabel}
+              tone={statusTone}
+              icon={statusIcon}
+              pulse={pulse}
+              intense={intense}
+            />
+          </View>
         ) : null}
       </View>
 
@@ -191,6 +197,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  topClear: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 14,
+  },
+  badgeSlot: {
+    alignSelf: 'flex-end',
   },
   labelRow: {
     flex: 1,

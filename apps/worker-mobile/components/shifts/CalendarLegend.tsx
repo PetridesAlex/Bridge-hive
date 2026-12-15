@@ -29,28 +29,28 @@ type ChipProps = {
 
 const TONE = {
   open: {
-    dot: colors.yellow,
-    soft: 'rgba(224, 170, 24, 0.14)',
-    border: 'rgba(224, 170, 24, 0.34)',
-    ink: colors.navy,
-    activeSoft: 'rgba(224, 170, 24, 0.22)',
-    activeBorder: 'rgba(224, 170, 24, 0.55)',
+    dot: '#E86A12',
+    soft: 'rgba(232, 106, 18, 0.20)',
+    border: 'rgba(232, 106, 18, 0.62)',
+    ink: '#C2410C',
+    activeSoft: 'rgba(232, 106, 18, 0.32)',
+    activeBorder: '#C2410C',
   },
   booked: {
-    dot: colors.tealStrong,
-    soft: 'rgba(20, 169, 181, 0.12)',
-    border: 'rgba(20, 169, 181, 0.32)',
-    ink: '#0E7A8A',
-    activeSoft: 'rgba(20, 169, 181, 0.2)',
-    activeBorder: 'rgba(20, 169, 181, 0.5)',
+    dot: '#1B6FD4',
+    soft: 'rgba(27, 111, 212, 0.16)',
+    border: 'rgba(27, 111, 212, 0.55)',
+    ink: '#1558B0',
+    activeSoft: 'rgba(27, 111, 212, 0.26)',
+    activeBorder: '#1558B0',
   },
   today: {
-    dot: colors.yellow,
-    soft: 'rgba(224, 170, 24, 0.16)',
-    border: 'rgba(224, 170, 24, 0.4)',
-    ink: colors.navy,
-    activeSoft: 'rgba(11, 42, 67, 0.92)',
-    activeBorder: 'rgba(11, 42, 67, 0.95)',
+    dot: '#15803D',
+    soft: 'rgba(21, 128, 61, 0.16)',
+    border: 'rgba(21, 128, 61, 0.55)',
+    ink: '#166534',
+    activeSoft: '#15803D',
+    activeBorder: '#14532D',
   },
 } as const;
 
@@ -121,7 +121,7 @@ function LegendChip({
         style={[
           styles.dot,
           tone === 'today' ? styles.dotToday : null,
-          { backgroundColor: tone === 'today' && active ? colors.yellow : palette.dot },
+          { backgroundColor: tone === 'today' && active ? colors.white : palette.dot },
           dotStyle,
         ]}
       />
@@ -146,12 +146,7 @@ function LegendChip({
             style={[
               styles.countText,
               {
-                color:
-                  tone === 'today' && active
-                    ? colors.yellow
-                    : tone === 'booked'
-                      ? colors.tealStrong
-                      : colors.navy,
+                color: tone === 'today' && active ? colors.white : palette.ink,
               },
             ]}
           >

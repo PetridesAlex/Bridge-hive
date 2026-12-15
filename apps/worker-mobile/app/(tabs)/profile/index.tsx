@@ -111,9 +111,9 @@ export default function AccountHubScreen() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   const workerId = user?.id;
-  const { credentials } = useCredentials(workerId);
-  const { account, payouts } = usePayouts(workerId);
-  const { allInvoices } = useInvoices(workerId);
+  const { credentials, loading: credentialsLoading } = useCredentials(workerId);
+  const { account, payouts, loading: payoutLoading } = usePayouts(workerId);
+  const { allInvoices, loading: invoicesLoading } = useInvoices(workerId);
   const {
     summary: billing,
     error: billingError,
@@ -327,17 +327,28 @@ export default function AccountHubScreen() {
           showDivider
           icon="document-text-outline"
           label={t('profile.credentials')}
-          trailing={credentialsTrailing}
-          tone={credentialsTone(credentialsTrailing)}
+          trailing={credentialsLoading ? null : credentialsTrailing}
+          tone={credentialsLoading ? 'neutral' : credentialsTone(credentialsTrailing)}
           onPress={() => router.push('/profile/documents')}
         />
         <ProfileMenuRow
           grouped
           icon="card-outline"
           label={t('profile.payoutAccount')}
-          trailing={payoutTrailing}
-          tone={payoutTone(account?.status)}
-          onPress={() => router.push('/profile/payout-setup')}
+          trailing={payoutLoading ? null : payoutTrailing}
+          tone={payoutLoading ? 'neutral' : payoutTone(account?.status)}
+          onPress={() =>
+            router.push({
+              pathname: '/profile/payout-setup',
+              params: {
+                knownStatus: payoutLoading ? '' : account?.status || 'none',
+                maskedIban: account?.masked_iban ?? '',
+                holderName: account?.account_holder_name ?? '',
+                submittedAt: account?.created_at ?? '',
+                approvedAt: account?.verified_at ?? '',
+              },
+            })
+          }
         />
       </ListGroup>
 
@@ -373,22 +384,30 @@ export default function AccountHubScreen() {
           showDivider
           icon="wallet-outline"
           label={t('tabs.earnings')}
-          trailing={earningsTrailing}
-          tone={awaitingPayouts > 0 ? 'attention' : 'neutral'}
+          trailing={payoutLoading ? null : earningsTrailing}
+          tone={!payoutLoading && awaitingPayouts > 0 ? 'attention' : 'neutral'}
           onPress={() => router.push('/profile/payments')}
         />
         <ProfileMenuRow
           grouped
           icon="receipt-outline"
           label={t('profile.invoices')}
-          trailing={invoicesTrailing}
-          tone={invoiceTone(invoicesTrailing)}
+          trailing={invoicesLoading ? null : invoicesTrailing}
+          tone={invoicesLoading ? 'neutral' : invoiceTone(invoicesTrailing)}
           onPress={() => router.push('/profile/invoices')}
         />
       </ListGroup>
 
       <MenuSection title={t('profile.help')} />
       <ListGroup style={styles.menuGroup}>
+        <ProfileMenuRow
+          grouped
+          showDivider
+          icon="chatbubble-ellipses-outline"
+          label={t('guide.entryMore')}
+          subtitle={t('guide.entryMoreSubtitle')}
+          onPress={() => router.push('/guide')}
+        />
         <ProfileMenuRow
           grouped
           showDivider
@@ -457,7 +476,6 @@ const styles = StyleSheet.create({
   },
   menuGroup: {
     borderRadius: radii.lg,
-    borderColor: 'rgba(11, 42, 67, 0.12)',
     marginBottom: spacing.xs,
   },
 });

@@ -29,6 +29,7 @@ import Animated, {
 import { DayShiftCard } from '@/components/home/DayShiftCard';
 import { GreetingHeader } from '@/components/home/GreetingHeader';
 import { NextShiftCard } from '@/components/home/NextShiftCard';
+import { GuideHomeEntry } from '@/components/guide/GuideHomeEntry';
 import { QuickAccess } from '@/components/home/QuickAccess';
 import { ShiftCalendar } from '@/components/home/ShiftCalendar';
 import { useTabBarScrollInset } from '@/components/navigation/AnimatedTabBar';
@@ -514,6 +515,7 @@ export default function HomeScreen() {
           />
         ) : null}
       </Animated.ScrollView>
+      <GuideHomeEntry />
     </AppScreen>
   );
 }

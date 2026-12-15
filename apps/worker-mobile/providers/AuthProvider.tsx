@@ -33,6 +33,8 @@ import { Platform } from 'react-native';
 
 import { i18n } from '@/i18n';
 import { clearAvatarUrlCache } from '@/lib/avatar';
+import { signInWithAppleNative } from '@/lib/apple-auth';
+import { syncGuideSessionUser } from '@/lib/guide/session';
 import { homeRouteForWorker } from '@/lib/home-route';
 import { deactivateCurrentPushDevice } from '@/lib/push/client';
 import { createSessionFromUrl, signInWithGoogleOAuth } from '@/lib/oauth';
@@ -94,6 +96,7 @@ type AuthContextValue = {
   retryBootstrap: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signInWithGoogle: () => Promise<{ error?: string; cancelled?: boolean }>;
+  signInWithApple: () => Promise<{ error?: string; cancelled?: boolean }>;
   /** Google account was chosen and the session/profile are still being established. */
   googleSignInCompleting: boolean;
   signUpWorker: (input: WorkerSignUpInput) => Promise<WorkerSignUpResult>;
@@ -382,6 +385,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [hydrate]);
 
   useEffect(() => {
+    syncGuideSessionUser(session?.user?.id ?? null);
+  }, [session?.user?.id]);
+
+  useEffect(() => {
     let mounted = true;
 
     void (async () => {
@@ -465,6 +472,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setGoogleSignInCompleting(false);
     }
+  }, []);
+
+  const signInWithApple = useCallback(async () => {
+    const result = await signInWithAppleNative();
+    if (!result.error && !result.cancelled) {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) setSession(data.session);
+    }
+    return result;
   }, []);
 
   const signUpWorker = useCallback(async (input: WorkerSignUpInput) => {
@@ -717,6 +733,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [session, hydrate]);
 
   const signOut = useCallback(async () => {
+    syncGuideSessionUser(null);
     try {
       await deactivateCurrentPushDevice();
     } catch {
@@ -783,6 +800,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       retryBootstrap,
       signIn,
       signInWithGoogle,
+      signInWithApple,
       googleSignInCompleting,
       signUpWorker,
       resendSignupConfirmation,
@@ -814,6 +832,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       retryBootstrap,
       signIn,
       signInWithGoogle,
+      signInWithApple,
       googleSignInCompleting,
       signUpWorker,
       resendSignupConfirmation,

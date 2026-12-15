@@ -7,6 +7,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -36,6 +37,8 @@ type Props = {
   motion?: boolean;
   /** Hide the honey accent rule (e.g. when the screen owns its own progress). */
   showAccent?: boolean;
+  /** Put the eyebrow, title, and subtitle in one solid panel. */
+  plate?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -55,12 +58,14 @@ export function ScreenHeader({
   titleSize,
   motion = true,
   showAccent = true,
+  plate = false,
   style,
 }: Props) {
   const reduced = useReducedMotion();
   const size = titleSize ?? (showBack ? 'detail' : 'page');
   const titleStyle = size === 'detail' ? styles.titleDetail : styles.titlePage;
   const enter = useSharedValue(reduced ? 1 : 0);
+  const sheen = useSharedValue(0);
 
   useEffect(() => {
     if (reduced || !motion) {
@@ -73,9 +78,26 @@ export function ScreenHeader({
     });
   }, [enter, motion, reduced, title]);
 
+  useEffect(() => {
+    if (!plate || reduced) {
+      sheen.value = 0;
+      return;
+    }
+    sheen.value = withRepeat(
+      withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.cubic) }),
+      -1,
+      false,
+    );
+  }, [plate, reduced, sheen]);
+
   const motionStyle = useAnimatedStyle(() => ({
     opacity: enter.value,
     transform: [{ translateY: interpolate(enter.value, [0, 1], [6, 0]) }],
+  }));
+
+  const sheenStyle = useAnimatedStyle(() => ({
+    opacity: plate ? 0.9 : 0,
+    transform: [{ translateX: interpolate(sheen.value, [0, 1], [-96, 420]) }],
   }));
 
   const ruleStyle = useAnimatedStyle(() => ({
@@ -97,42 +119,51 @@ export function ScreenHeader({
           />
           {right ? <View style={styles.rightSlot}>{right}</View> : <View style={styles.spacer} />}
         </View>
-        {eyebrow ? (
-          <Text style={styles.eyebrow} numberOfLines={1}>
-            {eyebrow}
+        <View style={plate ? styles.plate : undefined}>
+          {plate ? (
+            <Animated.View pointerEvents="none" style={[styles.plateSheen, sheenStyle]}>
+              <LinearGradient
+                colors={['transparent', 'rgba(255,255,255,0.2)', 'transparent']}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+          ) : null}
+          {eyebrow ? (
+            <Text style={[styles.eyebrow, plate && styles.plateEyebrow]} numberOfLines={1}>
+              {eyebrow}
+            </Text>
+          ) : null}
+          <Text style={[titleStyle, plate && styles.plateTitle]} numberOfLines={3}>
+            {title}
           </Text>
-        ) : null}
-        <Text style={titleStyle} numberOfLines={3}>
-          {title}
-        </Text>
-        {showAccent ? (
-          <Animated.View style={[styles.ruleTrack, ruleStyle]}>
-            <LinearGradient
-              colors={[colors.yellow, colors.honeyStrong]}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={styles.ruleFill}
-            />
-          </Animated.View>
-        ) : null}
-        {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={3}>
-            {subtitle}
-          </Text>
-        ) : null}
+          {showAccent ? (
+            <Animated.View style={[styles.ruleTrack, ruleStyle]}>
+              {plate ? (
+                <View style={styles.plateRule} />
+              ) : (
+                <LinearGradient
+                  colors={[colors.yellow, colors.honeyStrong]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={styles.ruleFill}
+                />
+              )}
+            </Animated.View>
+          ) : null}
+          {subtitle ? (
+            <Text style={[styles.subtitle, plate && styles.plateSubtitle]} numberOfLines={3}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
       </View>
     );
   }
 
   const headerBody = (
     <>
-      <LinearGradient
-        pointerEvents="none"
-        colors={['rgba(11, 42, 67, 0.05)', 'rgba(20, 169, 181, 0.07)', 'transparent']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.rootWash}
-      />
       {eyebrow ? (
         <View style={styles.eyebrowRow}>
           <View style={styles.eyebrowDot} />
@@ -193,10 +224,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     paddingBottom: spacing.md + 2,
     paddingHorizontal: spacing.xs,
-  },
-  rootWash: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: radii.lg,
   },
   detailWrap: {
     paddingTop: spacing.sm,
@@ -272,6 +299,36 @@ const styles = StyleSheet.create({
   },
   ruleFill: {
     flex: 1,
+  },
+  plate: {
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderRadius: 18,
+    backgroundColor: colors.navy,
+    borderWidth: 1,
+    borderColor: '#1E4E73',
+    overflow: 'hidden',
+  },
+  plateSheen: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 88,
+  },
+  plateEyebrow: {
+    color: colors.yellow,
+  },
+  plateTitle: {
+    color: colors.white,
+  },
+  plateSubtitle: {
+    color: 'rgba(255, 255, 255, 0.78)',
+    maxWidth: '100%',
+  },
+  plateRule: {
+    flex: 1,
+    backgroundColor: colors.yellow,
   },
   subtitle: {
     fontFamily: typography.fonts.medium,

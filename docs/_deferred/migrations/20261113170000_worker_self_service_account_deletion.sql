@@ -1,6 +1,6 @@
 -- 20261113170000_worker_self_service_account_deletion.sql
 -- Worker self-service deletion ledger and RPCs.
--- UNAPPLIED. Do not run against a hosted project without explicit approval.
+-- APPLIED 2026-12-15 to Bridge-Hive-Test and Bridge-Hive production (see ../README.md).
 -- Version is after staging Bridge-Hive-Test migration 20261112120000.
 -- Apply this file alone. Do not db-push the directory and do not repair history.
 -- auth.uid() only. No client-supplied target id.
@@ -12,9 +12,11 @@
 -- Deletion-after-restore safeguard: unresolved. Not implemented.
 -- Legal retention decisions: unresolved. No retention period is stored.
 
+-- worker_id has no foreign key: Auth removal cascades to profiles, and the
+-- ledger row must survive it so finalize_worker_account_deletion can mark it completed.
 create table if not exists public.worker_account_deletion_requests (
   id uuid primary key default gen_random_uuid(),
-  worker_id uuid not null references public.profiles (id) on delete cascade,
+  worker_id uuid not null,
   client_request_id uuid not null,
   status text not null
     check (status in (
@@ -32,6 +34,9 @@ create table if not exists public.worker_account_deletion_requests (
   completed_at timestamptz,
   unique (worker_id, client_request_id)
 );
+
+alter table public.worker_account_deletion_requests
+  drop constraint if exists worker_account_deletion_requests_worker_id_fkey;
 
 create index if not exists worker_account_deletion_requests_worker_idx
   on public.worker_account_deletion_requests (worker_id, created_at desc);

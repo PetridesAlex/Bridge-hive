@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { AppleSignInButton } from '@/components/auth/AppleSignInButton';
 import { radii, spacing, typography } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslation } from '@/i18n/locale-provider';
@@ -148,6 +149,7 @@ export function GoogleSignInButton({
         </Text>
         <View style={[styles.line, glass && styles.lineGlass]} />
       </View>
+      <AppleSignInButton onSuccess={onSuccess} compact={compact} glass={glass} />
       <Animated.View style={[motion, compact && styles.btnFrame]}>
         <Pressable
           style={[

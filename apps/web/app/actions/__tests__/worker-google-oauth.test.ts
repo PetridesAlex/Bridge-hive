@@ -19,6 +19,8 @@ describe('worker Google OAuth helpers', () => {
     expect(WORKER_OAUTH_CALLBACK_PATH).toBe('/auth/callback');
     expect(isAllowedWorkerOAuthRedirectUri('bridgehive://auth/callback')).toBe(true);
     expect(isAllowedWorkerOAuthRedirectUri('http://localhost:8081/auth/callback')).toBe(true);
+    expect(isAllowedWorkerOAuthRedirectUri('http://localhost:8082/auth/callback')).toBe(true);
+    expect(isAllowedWorkerOAuthRedirectUri('http://127.0.0.1:8082/auth/callback')).toBe(true);
     expect(isAllowedWorkerOAuthRedirectUri('https://evil.example/phish')).toBe(false);
     expect(isAllowedWorkerOAuthRedirectUri('//evil.com')).toBe(false);
     expect(isAllowedWorkerOAuthRedirectUri('http://localhost:3000/auth/callback')).toBe(false);

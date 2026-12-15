@@ -15,7 +15,7 @@ export type AccountDeletionResult = {
   jwtNote?: string;
 };
 
-export type AuthProviderKind = 'email' | 'google' | 'unknown';
+export type AuthProviderKind = 'email' | 'google' | 'apple' | 'unknown';
 
 export function detectAuthProviderKind(user: {
   app_metadata?: Record<string, unknown> | null;
@@ -29,9 +29,11 @@ export function detectAuthProviderKind(user: {
   );
   if (providers.has('google') && !providers.has('email')) return 'google';
   if (providers.has('google') && providers.has('email')) return 'google';
+  if (providers.has('apple')) return 'apple';
   if (providers.has('email')) return 'email';
   const meta = String(user?.app_metadata?.provider || '').toLowerCase();
   if (meta === 'google') return 'google';
+  if (meta === 'apple') return 'apple';
   if (meta === 'email') return 'email';
   return 'unknown';
 }
@@ -49,9 +51,13 @@ export function createDeletionClientRequestId(): string {
 
 export async function requestWorkerAccountDeletion(
   clientRequestId: string,
+  appleAuthorizationCode?: string | null,
 ): Promise<AccountDeletionResult> {
   const { data, error } = await supabase.functions.invoke('delete-worker-account', {
-    body: { client_request_id: clientRequestId },
+    body: {
+      client_request_id: clientRequestId,
+      ...(appleAuthorizationCode ? { apple_authorization_code: appleAuthorizationCode } : {}),
+    },
   });
 
   if (error) {

@@ -115,6 +115,8 @@ export type OrgWorkerMessageRow = {
   senderName?: string | null;
   /** Set when the sender deleted the message. The text is erased server-side. */
   deletedAt?: string | null;
+  /** Set when the sender replaced the text. */
+  editedAt?: string | null;
   /** Client-only send state; never persisted. */
   localStatus?: 'pending' | 'failed' | 'sent';
 };
@@ -201,6 +203,19 @@ export function canReactToMessage(message: {
  * UX guard only. The server (delete_org_worker_message) is the authority:
  * only the sender can delete, and the caller id comes from the session.
  */
+/** Same ownership rules as delete. The server (edit_org_worker_message) is the authority. */
+export function canEditMessage(
+  message: {
+    id: string;
+    senderUserId: string;
+    localStatus?: OrgWorkerMessageRow['localStatus'];
+    deletedAt?: string | null;
+  },
+  currentUserId: string | null | undefined,
+): boolean {
+  return canDeleteMessage(message, currentUserId);
+}
+
 export function canDeleteMessage(
   message: {
     id: string;
@@ -225,6 +240,7 @@ export function isMessagingDeleteUnavailableError(
   const m = message.toLowerCase();
   return (
     m.includes('delete_org_worker_message') ||
+    m.includes('edit_org_worker_message') ||
     m.includes('clear_org_worker_conversation') ||
     m.includes('could not find the function') ||
     m.includes('schema cache') ||

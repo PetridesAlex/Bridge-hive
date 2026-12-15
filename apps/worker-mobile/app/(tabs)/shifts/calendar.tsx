@@ -47,12 +47,11 @@ type Density = 'compact' | 'stacked' | 'list';
 
 const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 
-const OPEN = colors.yellow;
-const BOOKED = colors.tealStrong;
-/** Today accent — Bridge Hive honey (not Apple red). */
-const TODAY = colors.yellow;
-const TODAY_SOFT = 'rgba(224, 170, 24, 0.16)';
-const TODAY_INK = colors.navy;
+const OPEN = '#E86A12';
+const BOOKED = '#1B6FD4';
+const TODAY = '#15803D';
+const TODAY_SOFT = 'rgba(21, 128, 61, 0.16)';
+const TODAY_INK = '#166534';
 
 function shiftsByDate(shifts: MarketplaceShift[]): Map<string, MarketplaceShift[]> {
   const map = new Map<string, MarketplaceShift[]>();
@@ -301,7 +300,12 @@ export default function ShiftCalendarScreen() {
                           { backgroundColor: OPEN },
                         ]}
                       />
-                      <Text style={styles.monthStatText}>
+                      <Text
+                        style={[
+                          styles.monthStatText,
+                          monthShiftCount > 0 && styles.monthStatOpenText,
+                        ]}
+                      >
                         {monthShiftCount === 0
                           ? 'No open'
                           : `${monthShiftCount} open`}
@@ -390,14 +394,14 @@ export default function ShiftCalendarScreen() {
                   >
                     {viewingCurrentMonth && selectedIso === todayIso ? (
                       <LinearGradient
-                        colors={['#F0C14B', '#E0AA18']}
+                        colors={['#22A34A', '#15803D']}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
                         style={StyleSheet.absoluteFillObject}
                       />
                     ) : (
                       <LinearGradient
-                        colors={['rgba(240, 193, 75, 0.22)', 'rgba(224, 170, 24, 0.12)']}
+                        colors={['rgba(34, 163, 74, 0.28)', 'rgba(21, 128, 61, 0.14)']}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
                         style={StyleSheet.absoluteFillObject}
@@ -406,9 +410,22 @@ export default function ShiftCalendarScreen() {
                     <Ionicons
                       name="sunny"
                       size={13}
-                      color={TODAY_INK}
+                      color={
+                        viewingCurrentMonth && selectedIso === todayIso
+                          ? colors.white
+                          : TODAY_INK
+                      }
                     />
-                    <Text style={styles.todayChipText}>Today</Text>
+                    <Text
+                      style={[
+                        styles.todayChipText,
+                        viewingCurrentMonth &&
+                          selectedIso === todayIso &&
+                          styles.todayChipTextActive,
+                      ]}
+                    >
+                      Today
+                    </Text>
                   </Pressable>
                 </View>
               </Animated.View>
@@ -650,12 +667,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(11, 42, 67, 0.08)',
   },
   monthStatOpen: {
-    backgroundColor: 'rgba(224, 170, 24, 0.12)',
-    borderColor: 'rgba(224, 170, 24, 0.32)',
+    backgroundColor: 'rgba(232, 106, 18, 0.18)',
+    borderColor: 'rgba(232, 106, 18, 0.55)',
   },
   monthStatBooked: {
-    backgroundColor: 'rgba(20, 169, 181, 0.10)',
-    borderColor: 'rgba(20, 169, 181, 0.28)',
+    backgroundColor: 'rgba(27, 111, 212, 0.16)',
+    borderColor: 'rgba(27, 111, 212, 0.5)',
   },
   monthStatDot: {
     width: 6,
@@ -668,8 +685,11 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
     color: colors.navy,
   },
+  monthStatOpenText: {
+    color: '#C2410C',
+  },
   monthStatBookedText: {
-    color: '#0E7A8A',
+    color: '#1558B0',
   },
   monthActions: {
     alignItems: 'flex-end',
@@ -725,16 +745,19 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(224, 170, 24, 0.42)',
+    borderColor: 'rgba(21, 128, 61, 0.55)',
   },
   todayChipActive: {
-    borderColor: 'rgba(176, 130, 12, 0.55)',
+    borderColor: '#14532D',
   },
   todayChipText: {
     fontFamily: typography.fonts.bold,
     fontSize: 13,
     letterSpacing: -0.15,
     color: TODAY_INK,
+  },
+  todayChipTextActive: {
+    color: colors.white,
   },
   monthBody: {
     paddingHorizontal: spacing.sm,
@@ -786,7 +809,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   dayTodayText: {
-    color: colors.navy,
+    color: colors.white,
     fontFamily: typography.fonts.bold,
   },
   daySelectedText: {
@@ -843,7 +866,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: TODAY_SOFT,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(224, 170, 24, 0.4)',
+    borderColor: 'rgba(21, 128, 61, 0.45)',
   },
   agendaTodayText: {
     fontFamily: typography.fonts.semibold,

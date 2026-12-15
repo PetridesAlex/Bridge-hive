@@ -1256,13 +1256,48 @@ button.m-nav-btn--worker {
   font-weight: 800;
   letter-spacing: -0.02em;
   background:
-    linear-gradient(135deg, #2ad8e4 0%, #14a9b5 42%, #0b838d 100%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+    radial-gradient(
+      120% 140% at 100% 0%,
+      rgba(228, 179, 52, 0.22) 0%,
+      rgba(228, 179, 52, 0) 55%
+    ),
+    linear-gradient(
+      120deg,
+      var(--m-navy) 0%,
+      var(--m-deep-teal) 30%,
+      var(--m-teal-strong) 55%,
+      var(--m-deep-teal) 78%,
+      var(--m-navy) 100%
+    );
+  background-size:
+    100% 100%,
+    260% 100%;
+  border: 1px solid rgba(228, 179, 52, 0.38);
   box-shadow:
-    0 12px 28px rgba(8, 90, 100, 0.42),
-    0 1px 0 rgba(255, 255, 255, 0.4) inset,
-    inset 0 0 0 1px rgba(6, 70, 80, 0.22);
-  animation: m-mobile-recruitment-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    0 12px 28px rgba(11, 32, 50, 0.38),
+    0 0 0 1px rgba(228, 179, 52, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.14) inset;
+  animation:
+    m-mobile-recruitment-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    m-mobile-recruitment-flow 9s ease-in-out infinite alternate,
+    m-mobile-recruitment-pulse 3.2s ease-in-out infinite;
+}
+
+.m-mobile-link--recruitment::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  top: -60%;
+  left: -20%;
+  width: 55%;
+  height: 220%;
+  background: radial-gradient(
+    closest-side,
+    rgba(228, 179, 52, 0.32),
+    rgba(228, 179, 52, 0)
+  );
+  filter: blur(6px);
+  animation: m-mobile-recruitment-orb 7s ease-in-out infinite alternate;
 }
 
 .m-mobile-link--recruitment .m-nav-recruitment-icon {
@@ -1298,7 +1333,7 @@ button.m-nav-btn--worker {
     linear-gradient(
       115deg,
       transparent 30%,
-      rgba(255, 255, 255, 0.34) 48%,
+      rgba(255, 236, 179, 0.22) 48%,
       transparent 62%
     );
   transform: translateX(-55%);
@@ -1320,7 +1355,7 @@ button.m-nav-btn--worker {
   font-weight: 750;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 248, 220, 0.92);
+  color: #f2cd6b;
   line-height: 1.1;
 }
 
@@ -1338,6 +1373,7 @@ button.m-nav-btn--worker {
   margin-left: auto;
   font-size: 1.15rem;
   font-weight: 700;
+  color: var(--m-honey);
   opacity: 0.92;
   animation: m-mobile-recruitment-chevron 1.6s ease-in-out infinite;
 }
@@ -1345,20 +1381,57 @@ button.m-nav-btn--worker {
 .m-mobile-link--recruitment:hover,
 .m-mobile-link--recruitment:active {
   color: #fff;
-  background:
-    linear-gradient(135deg, #3ae0eb 0%, #18b7c3 42%, #0c9099 100%);
+  border-color: rgba(228, 179, 52, 0.6);
   transform: translateY(-1px) scale(1.01);
 }
 
 .m-mobile-link--recruitment[aria-current='page'] {
   color: #fff;
-  background:
-    linear-gradient(135deg, #35dce7 0%, #12aab6 40%, #087a84 100%);
-  border-color: rgba(255, 255, 255, 0.36);
+  border-color: rgba(228, 179, 52, 0.7);
   box-shadow:
-    0 14px 30px rgba(6, 70, 80, 0.48),
-    0 1px 0 rgba(255, 255, 255, 0.45) inset,
-    inset 0 0 0 1px rgba(5, 60, 70, 0.28);
+    0 14px 30px rgba(11, 32, 50, 0.45),
+    0 0 0 3px rgba(228, 179, 52, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.16) inset;
+}
+
+@keyframes m-mobile-recruitment-flow {
+  0% {
+    background-position:
+      0 0,
+      0% 50%;
+  }
+  100% {
+    background-position:
+      0 0,
+      100% 50%;
+  }
+}
+
+@keyframes m-mobile-recruitment-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 12px 28px rgba(11, 32, 50, 0.38),
+      0 0 0 1px rgba(228, 179, 52, 0.08),
+      0 1px 0 rgba(255, 255, 255, 0.14) inset;
+  }
+  50% {
+    box-shadow:
+      0 14px 32px rgba(11, 32, 50, 0.42),
+      0 0 0 4px rgba(228, 179, 52, 0.14),
+      0 1px 0 rgba(255, 255, 255, 0.14) inset;
+  }
+}
+
+@keyframes m-mobile-recruitment-orb {
+  0% {
+    transform: translateX(0);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(170%);
+    opacity: 1;
+  }
 }
 
 @keyframes m-mobile-recruitment-enter {
@@ -1407,6 +1480,7 @@ button.m-nav-btn--worker {
 
 @media (prefers-reduced-motion: reduce) {
   .m-mobile-link--recruitment,
+  .m-mobile-link--recruitment::before,
   .m-mobile-recruitment-glow,
   .m-mobile-link--recruitment .m-nav-recruitment-hex,
   .m-mobile-recruitment-chevron {

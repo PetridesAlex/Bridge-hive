@@ -22,70 +22,77 @@ const TINTS = {
     spark: '#087f8c',
     sparkSoft: 'rgba(22,166,182,0.18)',
     accent: 'bg-bh-teal',
-    card: 'border-bh-teal/30 bg-[linear-gradient(165deg,rgba(22,166,182,0.26)_0%,rgba(255,255,255,0.82)_42%)]',
+    orb: 'bg-[#16a6b6]/20',
+    card: 'border-white/55 bg-[linear-gradient(165deg,rgba(22,166,182,0.16)_0%,rgba(255,255,255,0.42)_48%,rgba(232,242,250,0.28)_100%)]',
     label: 'text-bh-teal-strong',
     value: 'text-[#071d30]',
-    support: 'text-[#071d30]/70',
+    support: 'text-[#4a6270]',
   },
   honey: {
     icon: 'bg-[#e4b334] text-[#071d30] shadow-[0_8px_16px_rgba(228,179,52,0.32)]',
     spark: '#c9920f',
     sparkSoft: 'rgba(224,170,24,0.2)',
     accent: 'bg-bh-honey',
-    card: 'border-[#e4b334]/40 bg-[linear-gradient(165deg,rgba(228,179,52,0.28)_0%,rgba(255,255,255,0.84)_44%)]',
+    orb: 'bg-[#e4b334]/22',
+    card: 'border-white/55 bg-[linear-gradient(165deg,rgba(228,179,52,0.18)_0%,rgba(255,255,255,0.44)_48%,rgba(232,242,250,0.28)_100%)]',
     label: 'text-[#a56800]',
     value: 'text-[#071d30]',
-    support: 'text-[#071d30]/70',
+    support: 'text-[#4a6270]',
   },
   info: {
     icon: 'bg-[#2563eb] text-white shadow-[0_8px_16px_rgba(37,99,235,0.28)]',
     spark: '#2563eb',
     sparkSoft: 'rgba(37,99,235,0.18)',
     accent: 'bg-bh-accent-blue',
-    card: 'border-bh-accent-blue/30 bg-[linear-gradient(165deg,rgba(37,99,235,0.22)_0%,rgba(255,255,255,0.84)_44%)]',
+    orb: 'bg-[#2563eb]/18',
+    card: 'border-white/55 bg-[linear-gradient(165deg,rgba(37,99,235,0.14)_0%,rgba(255,255,255,0.44)_48%,rgba(232,242,250,0.28)_100%)]',
     label: 'text-[#1d4ed8]',
     value: 'text-[#071d30]',
-    support: 'text-[#071d30]/70',
+    support: 'text-[#4a6270]',
   },
   warning: {
     icon: 'bg-bh-warning text-white shadow-[0_8px_16px_rgba(165,104,0,0.28)]',
     spark: '#a56800',
     sparkSoft: 'rgba(165,104,0,0.18)',
     accent: 'bg-bh-warning',
-    card: 'border-bh-warning/35 bg-[linear-gradient(165deg,rgba(165,104,0,0.22)_0%,rgba(255,255,255,0.84)_44%)]',
+    orb: 'bg-[#a56800]/18',
+    card: 'border-white/55 bg-[linear-gradient(165deg,rgba(165,104,0,0.14)_0%,rgba(255,255,255,0.44)_48%,rgba(232,242,250,0.28)_100%)]',
     label: 'text-bh-warning',
     value: 'text-[#071d30]',
-    support: 'text-[#071d30]/70',
+    support: 'text-[#4a6270]',
   },
   navy: {
     icon: 'bg-[#071d30] text-[#e4b334] shadow-[0_8px_16px_rgba(7,29,48,0.28)]',
     spark: '#071d30',
     sparkSoft: 'rgba(7,29,48,0.12)',
     accent: 'bg-[#071d30]',
-    card: 'border-[#16384f]/25 bg-[linear-gradient(165deg,rgba(22,56,79,0.16)_0%,rgba(255,255,255,0.86)_48%)]',
+    orb: 'bg-[#16384f]/16',
+    card: 'border-white/55 bg-[linear-gradient(165deg,rgba(22,56,79,0.1)_0%,rgba(255,255,255,0.46)_48%,rgba(232,242,250,0.28)_100%)]',
     label: 'text-[#16384f]',
     value: 'text-[#071d30]',
-    support: 'text-[#071d30]/70',
+    support: 'text-[#4a6270]',
   },
   violet: {
     icon: 'bg-violet-600 text-white shadow-[0_8px_16px_rgba(109,40,217,0.28)]',
     spark: '#6d28d9',
     sparkSoft: 'rgba(109,40,217,0.16)',
     accent: 'bg-violet-600',
-    card: 'border-violet-300/40 bg-[linear-gradient(165deg,rgba(109,40,217,0.18)_0%,rgba(255,255,255,0.86)_46%)]',
+    orb: 'bg-violet-500/16',
+    card: 'border-white/55 bg-[linear-gradient(165deg,rgba(109,40,217,0.12)_0%,rgba(255,255,255,0.46)_48%,rgba(232,242,250,0.28)_100%)]',
     label: 'text-violet-700',
     value: 'text-[#071d30]',
-    support: 'text-[#071d30]/70',
+    support: 'text-[#4a6270]',
   },
   success: {
     icon: 'bg-bh-success text-white shadow-[0_8px_16px_rgba(25,135,84,0.28)]',
     spark: '#198754',
     sparkSoft: 'rgba(25,135,84,0.18)',
     accent: 'bg-bh-success',
-    card: 'border-bh-success/30 bg-[linear-gradient(165deg,rgba(25,135,84,0.22)_0%,rgba(255,255,255,0.84)_44%)]',
+    orb: 'bg-bh-success/16',
+    card: 'border-white/55 bg-[linear-gradient(165deg,rgba(25,135,84,0.14)_0%,rgba(255,255,255,0.44)_48%,rgba(232,242,250,0.28)_100%)]',
     label: 'text-bh-success',
     value: 'text-[#071d30]',
-    support: 'text-[#071d30]/70',
+    support: 'text-[#4a6270]',
   },
 } as const;
 
@@ -181,45 +188,48 @@ export function KpiCard({
       href={href}
       prefetch={false}
       className={cn(
-        'bh-org-enter group relative flex min-h-[168px] flex-col overflow-hidden rounded-2xl border p-5 shadow-[0_12px_28px_rgba(7,29,48,0.08)]',
-        'transition-[transform,box-shadow] duration-200 hover:-translate-y-1',
+        'bh-org-enter group relative flex min-h-[168px] flex-col overflow-hidden rounded-[1.35rem] border p-5',
+        'shadow-[0_16px_36px_rgba(7,29,48,0.08),inset_0_1px_0_rgba(255,255,255,0.75)]',
+        'backdrop-blur-xl saturate-150',
+        'transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-1',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bh-teal focus-visible:ring-offset-2',
         'motion-reduce:transition-none motion-reduce:hover:translate-y-0',
         featured
-          ? 'border-white/15 bg-[#071d30] text-white shadow-[0_18px_40px_rgba(7,29,48,0.32)] hover:shadow-[0_22px_48px_rgba(7,29,48,0.4)]'
-          : cn(theme.card, 'hover:shadow-[0_18px_36px_rgba(7,29,48,0.14)]'),
-        highlight && !featured && 'ring-2 ring-inset ring-bh-warning/60',
+          ? 'border-white/60 bg-[linear-gradient(165deg,rgba(228,179,52,0.18)_0%,rgba(255,255,255,0.48)_42%,rgba(232,242,250,0.3)_100%)] hover:shadow-[0_22px_44px_rgba(7,29,48,0.12)]'
+          : cn(theme.card, 'hover:shadow-[0_20px_40px_rgba(7,29,48,0.12)]'),
+        highlight && 'ring-2 ring-inset ring-bh-warning/50',
       )}
     >
-      {featured ? (
-        <>
-          <span
-            aria-hidden
-            className="bh-orb-drift pointer-events-none absolute -left-8 -top-10 h-28 w-28 rounded-full bg-[#5ec8ff]/25 blur-2xl"
-          />
-          <span
-            aria-hidden
-            className="bh-orb-drift pointer-events-none absolute -bottom-12 -right-8 h-24 w-24 rounded-full bg-[#e4b334]/25 blur-2xl"
-            style={{ animationDelay: '-6s' }}
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[linear-gradient(90deg,transparent,#5ec8ff,transparent)]"
-          />
-        </>
-      ) : (
-        <span
-          aria-hidden
-          className={cn('absolute inset-y-4 left-0 w-1 rounded-full', theme.accent)}
-        />
-      )}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
+      />
+      <span
+        aria-hidden
+        className={cn(
+          'bh-orb-drift pointer-events-none absolute -left-8 -top-10 h-28 w-28 rounded-full blur-2xl',
+          featured ? 'bg-[#e4b334]/24' : theme.orb,
+        )}
+      />
+      <span
+        aria-hidden
+        className="bh-orb-drift pointer-events-none absolute -bottom-12 -right-8 h-24 w-24 rounded-full bg-white/35 blur-2xl"
+        style={{ animationDelay: '-6s' }}
+      />
+      <span
+        aria-hidden
+        className={cn(
+          'absolute inset-y-4 left-0 w-1 rounded-full opacity-80',
+          featured ? 'bg-[#e4b334]' : theme.accent,
+        )}
+      />
 
       <div className="relative flex items-start justify-between gap-3">
         <span
           className={cn(
-            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]',
             featured
-              ? 'bg-[#e4b334] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_16px_rgba(228,179,52,0.35)]'
+              ? 'bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_16px_rgba(228,179,52,0.32)] ring-1 ring-white/50'
               : theme.icon,
           )}
         >
@@ -229,16 +239,13 @@ export function KpiCard({
           {sparkValues ? (
             <Sparkline
               values={sparkValues}
-              color={featured ? '#e4b334' : theme.spark}
+              color={featured ? '#c9920f' : theme.spark}
               soft={featured ? 'rgba(228,179,52,0.18)' : theme.sparkSoft}
               id={`${sparkId}${featured ? '-hero' : ''}`}
             />
           ) : null}
           <ArrowRight
-            className={cn(
-              'h-4 w-4 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none',
-              featured ? 'text-[#5ec8ff]' : 'text-[#071d30]',
-            )}
+            className="h-4 w-4 text-[#071d30] opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
             aria-hidden
           />
         </div>
@@ -248,7 +255,7 @@ export function KpiCard({
         <p
           className={cn(
             'text-[11px] font-bold uppercase tracking-[0.16em]',
-            featured ? 'text-[#5ec8ff]' : theme.label,
+            featured ? 'text-[#a56800]' : theme.label,
           )}
         >
           {label}
@@ -256,7 +263,7 @@ export function KpiCard({
         <p
           className={cn(
             'bh-tabular text-[2.45rem] font-bold leading-none tracking-[-0.04em]',
-            featured ? 'text-white' : theme.value,
+            theme.value,
           )}
         >
           {typeof value === 'number' ? <CountUp value={value} /> : value}
@@ -265,14 +272,8 @@ export function KpiCard({
           {trendPercent != null && Number.isFinite(trendPercent) ? (
             <span
               className={cn(
-                'bh-tabular inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold',
-                featured
-                  ? up
-                    ? 'bg-white/12 text-[#b8f0d0]'
-                    : 'bg-white/12 text-[#ffb4a8]'
-                  : up
-                    ? 'bg-bh-success-soft text-bh-success'
-                    : 'bg-bh-danger-soft text-bh-danger',
+                'bh-tabular inline-flex items-center rounded-full border border-white/55 bg-white/50 px-2 py-0.5 text-[11px] font-bold backdrop-blur-sm',
+                up ? 'text-bh-success' : 'text-bh-danger',
               )}
             >
               {trendPercent >= 0 ? '+' : ''}
@@ -280,12 +281,7 @@ export function KpiCard({
             </span>
           ) : null}
           {supporting ? (
-            <p
-              className={cn(
-                'text-sm font-medium leading-5',
-                featured ? 'text-white/75' : theme.support,
-              )}
-            >
+            <p className={cn('text-sm font-medium leading-5', theme.support)}>
               {supporting}
             </p>
           ) : null}
@@ -326,18 +322,19 @@ export function DashboardPanel({
   eyebrow?: string;
   icon?: LucideIcon;
   /** Premium navy/gold panel used on forward-looking coverage cards. */
-  variant?: 'default' | 'premium';
+  variant?: 'default' | 'premium' | 'glass';
   enterDelayMs?: number;
 }) {
   const theme = PANEL_ACCENTS[accent === 'default' ? 'navy' : accent];
   const premium = variant === 'premium';
+  const glass = variant === 'glass';
 
   return (
     <section
       className={cn(
         'bh-org-enter relative overflow-hidden',
-        premium
-          ? 'rounded-2xl border border-[#16384f]/16 bg-white shadow-[0_18px_40px_rgba(7,29,48,0.12)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_22px_48px_rgba(7,29,48,0.16)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
+        premium || glass
+          ? 'bh-org-surface-glass transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_22px_48px_rgba(7,29,48,0.12)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
           : 'bh-org-surface',
         'p-5 sm:p-6',
         className,
@@ -348,7 +345,7 @@ export function DashboardPanel({
           : undefined
       }
     >
-      {premium ? (
+      {premium || glass ? (
         <>
           <span
             aria-hidden
@@ -360,8 +357,14 @@ export function DashboardPanel({
           />
           <span
             aria-hidden
-            className="bh-org-topbar-line pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/85 to-transparent"
           />
+          {premium ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-5 left-0 w-1 rounded-full bg-gradient-to-b from-[#e4b334] via-[#16a6b6] to-transparent opacity-80"
+            />
+          ) : null}
         </>
       ) : null}
 
@@ -370,9 +373,9 @@ export function DashboardPanel({
           {Icon ? (
             <span
               className={cn(
-                'mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl',
+                'mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]',
                 premium
-                  ? 'bg-[#071d30] text-white shadow-[0_10px_18px_rgba(7,29,48,0.28)]'
+                  ? 'bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_18px_rgba(228,179,52,0.28)] ring-1 ring-white/50'
                   : theme.icon,
               )}
             >
@@ -383,8 +386,8 @@ export function DashboardPanel({
             {eyebrow ? (
               <p
                 className={cn(
-                  'text-[10px] font-semibold uppercase tracking-[0.14em]',
-                  premium ? 'text-[#b8891f]' : theme.eyebrow,
+                  'text-[10px] font-bold uppercase tracking-[0.14em]',
+                  premium ? 'text-[#a56800]' : theme.eyebrow,
                 )}
               >
                 {eyebrow}
@@ -393,7 +396,7 @@ export function DashboardPanel({
             <h2
               className={cn(
                 'mt-0.5 leading-tight tracking-tight text-[#071d30]',
-                premium
+                premium || glass
                   ? 'text-[16px] font-bold sm:text-[17px]'
                   : 'text-[16px] font-semibold',
               )}
@@ -401,7 +404,7 @@ export function DashboardPanel({
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-[13px] text-bh-text-secondary">
+              <p className="mt-1 text-[13px] text-[#4a6270]">
                 {description}
               </p>
             ) : null}
@@ -674,7 +677,7 @@ export function AttentionQueueList({
           <li key={item.id}>
             <Link
               href={item.href}
-              className="group relative flex gap-3 rounded-xl px-2.5 py-2.5 transition-colors duration-200 hover:bg-bh-subtle/80"
+              className="group relative flex gap-3 rounded-xl border border-transparent px-2.5 py-2.5 transition-all duration-200 hover:border-white/50 hover:bg-white/45 hover:shadow-[0_8px_18px_rgba(7,29,48,0.06)] hover:backdrop-blur-md"
             >
               <span
                 className={cn('absolute inset-y-2 left-0 w-[3px] rounded-full', meta.bar)}
@@ -682,7 +685,7 @@ export function AttentionQueueList({
               />
               <span
                 className={cn(
-                  'ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
+                  'ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]',
                   meta.tone,
                 )}
               >
@@ -693,7 +696,7 @@ export function AttentionQueueList({
                   <p className="text-sm font-semibold text-bh-text group-hover:text-bh-teal-strong">
                     {item.title}
                   </p>
-                  <span className="shrink-0 rounded-full bg-bh-subtle px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-bh-text-secondary">
+                  <span className="shrink-0 rounded-full border border-white/50 bg-white/55 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-bh-text-secondary backdrop-blur-sm">
                     {item.status}
                   </span>
                 </div>

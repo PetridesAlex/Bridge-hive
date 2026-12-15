@@ -560,33 +560,49 @@ export default async function ShiftsPage({
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-3.5 sm:items-end">
           {ctx.capabilities.canManageShifts && ctx.capabilities.canOperate ? (
-            <div className="flex flex-wrap items-center justify-end gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
               <Button
                 asChild
-                className="group h-14 min-h-14 rounded-2xl border border-[#071d30] bg-[#071d30] px-4 pr-5 text-[15px] font-bold tracking-tight text-white shadow-[0_10px_22px_rgba(7,29,48,0.22)] transition-[transform,box-shadow,background] duration-200 hover:-translate-y-0.5 hover:bg-[#0d2a42] hover:shadow-[0_14px_28px_rgba(7,29,48,0.3)] focus-visible:ring-[#071d30] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="group relative h-12 min-h-12 overflow-hidden rounded-2xl border border-white/60 bg-[linear-gradient(165deg,rgba(228,179,52,0.28)_0%,rgba(255,255,255,0.42)_48%,rgba(232,242,250,0.28)_100%)] px-3.5 pr-4 text-[14px] font-semibold tracking-tight text-[#071d30] shadow-[0_12px_28px_rgba(7,29,48,0.08),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl saturate-150 transition-[transform,box-shadow,background] duration-200 hover:-translate-y-0.5 hover:bg-[linear-gradient(165deg,rgba(228,179,52,0.36)_0%,rgba(255,255,255,0.55)_48%,rgba(232,242,250,0.34)_100%)] hover:shadow-[0_16px_32px_rgba(7,29,48,0.12)] focus-visible:ring-[#e4b334] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <Link href={`/org/${slug}/shifts/new`}>
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-white">
-                    <Plus className="h-[18px] w-[18px]" strokeWidth={2.6} aria-hidden />
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
+                  />
+                  <span
+                    aria-hidden
+                    className="bh-orb-drift pointer-events-none absolute -left-4 -top-5 h-14 w-14 rounded-full bg-[#e4b334]/25 blur-xl"
+                  />
+                  <span className="relative grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_14px_rgba(228,179,52,0.28)] ring-1 ring-white/50 transition-transform duration-200 group-hover:scale-[1.04]">
+                    <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden />
                   </span>
-                  <span>Create shift</span>
+                  <span className="relative">Create shift</span>
                   <ArrowUpRight
-                    className="h-4 w-4 text-white/75 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    className="relative h-3.5 w-3.5 text-[#a56800] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                     aria-hidden
                   />
                 </Link>
               </Button>
               <Button
                 asChild
-                className="group h-14 min-h-14 rounded-2xl border border-[#071d30]/20 bg-white px-4 pr-5 text-[15px] font-bold tracking-tight text-[#071d30] shadow-[0_8px_18px_rgba(7,29,48,0.08)] transition-[transform,box-shadow,background] duration-200 hover:-translate-y-0.5 hover:bg-[#f4f8fb] hover:shadow-[0_12px_24px_rgba(7,29,48,0.12)] focus-visible:ring-[#071d30] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="group relative h-12 min-h-12 overflow-hidden rounded-2xl border border-white/55 bg-white/35 px-3.5 pr-4 text-[14px] font-semibold tracking-tight text-[#071d30] shadow-[0_10px_24px_rgba(7,29,48,0.06),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl saturate-150 transition-[transform,box-shadow,background] duration-200 hover:-translate-y-0.5 hover:bg-white/50 hover:shadow-[0_14px_28px_rgba(7,29,48,0.1)] focus-visible:ring-[#16a6b6] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <Link href={`/org/${slug}/shifts/new/bulk`}>
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#071d30] text-white">
-                    <Layers className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/85 to-transparent"
+                  />
+                  <span
+                    aria-hidden
+                    className="bh-orb-drift pointer-events-none absolute -right-4 -top-5 h-14 w-14 rounded-full bg-[#16a6b6]/18 blur-xl"
+                  />
+                  <span className="relative grid h-8 w-8 place-items-center rounded-xl border border-white/55 bg-white/50 text-[#0a5f69] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-sm transition-transform duration-200 group-hover:scale-[1.04]">
+                    <Layers className="h-4 w-4" strokeWidth={2.4} aria-hidden />
                   </span>
-                  <span>Create multiple shifts</span>
+                  <span className="relative">Create multiple shifts</span>
                   <ArrowUpRight
-                    className="h-4 w-4 text-[#071d30]/55 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    className="relative h-3.5 w-3.5 text-[#4a6270] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                     aria-hidden
                   />
                 </Link>

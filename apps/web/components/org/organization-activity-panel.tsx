@@ -76,7 +76,7 @@ export function OrganizationActivityPanel({
 
   if (loadError) {
     return (
-      <section className="overflow-hidden rounded-2xl border border-bh-danger/25 bg-white p-5 shadow-[0_16px_36px_rgba(7,29,48,0.08)] sm:p-6">
+      <section className="overflow-hidden rounded-[1.35rem] border border-bh-danger/25 bg-white/55 p-5 shadow-[0_16px_36px_rgba(7,29,48,0.08)] backdrop-blur-xl sm:p-6">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-bh-danger">
           Organization activity
         </p>
@@ -92,102 +92,103 @@ export function OrganizationActivityPanel({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#16384f]/18 bg-white shadow-[0_18px_40px_rgba(7,29,48,0.12)]">
-      <div className="relative overflow-hidden border-b border-white/10 bg-[#071d30] px-5 py-5 sm:px-6 sm:py-6">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -left-10 -top-12 h-36 w-36 rounded-full bg-[#5ec8ff]/25 blur-2xl"
-        />
-        <span
-          aria-hidden
-          className="bh-orb-drift pointer-events-none absolute -bottom-16 right-8 h-40 w-40 rounded-full bg-[#5ec8ff]/15 blur-2xl"
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[linear-gradient(90deg,transparent,#5ec8ff,transparent)]"
-        />
+    <section className="bh-org-surface-glass relative overflow-hidden">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
+      />
+      <span
+        aria-hidden
+        className="bh-orb-drift pointer-events-none absolute -left-10 -top-12 h-36 w-36 rounded-full bg-[#16a6b6]/18 blur-3xl"
+      />
+      <span
+        aria-hidden
+        className="bh-orb-drift pointer-events-none absolute -bottom-16 right-8 h-40 w-40 rounded-full bg-[#e4b334]/14 blur-3xl"
+        style={{ animationDelay: '-7s' }}
+      />
 
+      <div className="relative border-b border-white/45 px-5 py-5 sm:px-6 sm:py-6">
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex min-w-0 max-w-2xl items-start gap-3">
-          <span className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#5ec8ff] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_18px_rgba(94,200,255,0.35)]">
-            <Activity className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5ec8ff]">
-              Historical pulse
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#5ec8ff]/15 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.14em] text-[#5ec8ff] ring-1 ring-[#5ec8ff]/35">
-                <span
-                  aria-hidden
-                  className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5ec8ff] motion-reduce:animate-none"
-                />
-                Live
-              </span>
-            </p>
-            <h2 className="mt-1 text-[18px] font-bold leading-tight tracking-tight text-white sm:text-[20px]">
-              Organization activity
-            </h2>
-            <p className="mt-1.5 max-w-xl text-[13px] leading-5 text-white/75">
-              Shifts created, acceptances, participating workers, and timesheet
-              approvals in your organization timezone — not page views.
-            </p>
-            <div className="mt-3.5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15">
-                <CalendarRange className="h-3.5 w-3.5 text-[#5ec8ff]" aria-hidden />
-                {series.periodLabel}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15">
-                <Globe2 className="h-3.5 w-3.5 text-[#5ec8ff]" aria-hidden />
-                {series.timeZone}
-              </span>
-              <span className="bh-tabular inline-flex items-center rounded-full bg-[#e4b334] px-2.5 py-1 text-[11px] font-bold text-[#071d30] shadow-[0_6px_14px_rgba(228,179,52,0.32)]">
-                {series.totals.shiftsCreated} created
-              </span>
-              <span className="bh-tabular inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15">
-                {series.totals.acceptances} accepted
-              </span>
-              <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/70 ring-1 ring-white/10">
-                Prior {series.priorPeriodLabel}
-              </span>
+          <div className="flex min-w-0 max-w-2xl items-start gap-3">
+            <span className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#7adceb] via-[#16a6b6] to-[#0a5f69] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_18px_rgba(22,166,182,0.28)] ring-1 ring-white/50">
+              <Activity className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#0a5f69]">
+                Historical pulse
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/55 bg-white/45 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.14em] text-[#0a5f69] backdrop-blur-sm">
+                  <span
+                    aria-hidden
+                    className="bh-soft-pulse h-1.5 w-1.5 rounded-full bg-[#16a6b6]"
+                  />
+                  Live
+                </span>
+              </p>
+              <h2 className="mt-1 text-[18px] font-bold leading-tight tracking-tight text-[#071d30] sm:text-[20px]">
+                Organization activity
+              </h2>
+              <p className="mt-1.5 max-w-xl text-[13px] leading-5 text-[#4a6270]">
+                Shifts created, acceptances, participating workers, and timesheet
+                approvals in your organization timezone — not page views.
+              </p>
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/55 bg-white/45 px-2.5 py-1 text-[11px] font-semibold text-[#071d30] backdrop-blur-sm">
+                  <CalendarRange className="h-3.5 w-3.5 text-[#0a5f69]" aria-hidden />
+                  {series.periodLabel}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/55 bg-white/45 px-2.5 py-1 text-[11px] font-semibold text-[#071d30] backdrop-blur-sm">
+                  <Globe2 className="h-3.5 w-3.5 text-[#0a5f69]" aria-hidden />
+                  {series.timeZone}
+                </span>
+                <span className="bh-tabular inline-flex items-center rounded-full bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] px-2.5 py-1 text-[11px] font-bold text-[#071d30] shadow-[0_6px_14px_rgba(228,179,52,0.28)] ring-1 ring-white/50">
+                  {series.totals.shiftsCreated} created
+                </span>
+                <span className="bh-tabular inline-flex items-center rounded-full border border-white/55 bg-white/45 px-2.5 py-1 text-[11px] font-semibold text-[#071d30] backdrop-blur-sm">
+                  {series.totals.acceptances} accepted
+                </span>
+                <span className="inline-flex items-center rounded-full border border-white/45 bg-white/35 px-2.5 py-1 text-[11px] font-medium text-[#4a6270] backdrop-blur-sm">
+                  Prior {series.priorPeriodLabel}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div
-          className="relative grid h-12 shrink-0 grid-cols-3 self-start rounded-xl bg-white/10 p-1 ring-1 ring-white/15"
-          role="group"
-          aria-label="Activity period"
-        >
-          <span
-            aria-hidden
-            className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-[#e4b334] shadow-[0_8px_16px_rgba(228,179,52,0.38)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-            style={{ transform: `translateX(${RANGES.indexOf(rangeDays) * 100}%)` }}
-          />
-          {RANGES.map((days) => {
-            const selected = rangeDays === days;
-            return (
-              <button
-                key={days}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => {
-                  if (isOrgActivityRangeDays(days)) setRangeDays(days);
-                }}
-                className={cn(
-                  'relative z-[1] min-w-[3.5rem] rounded-lg px-3.5 py-2 text-sm font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b334] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071d30]',
-                  selected
-                    ? 'text-[#071d30]'
-                    : 'text-white/70 hover:text-white',
-                )}
-              >
-                {days} d
-              </button>
-            );
-          })}
-        </div>
+          <div
+            className="relative grid h-12 shrink-0 grid-cols-3 self-start rounded-xl border border-white/55 bg-white/40 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md"
+            role="group"
+            aria-label="Activity period"
+          >
+            <span
+              aria-hidden
+              className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] shadow-[0_8px_16px_rgba(228,179,52,0.32)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{ transform: `translateX(${RANGES.indexOf(rangeDays) * 100}%)` }}
+            />
+            {RANGES.map((days) => {
+              const selected = rangeDays === days;
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    if (isOrgActivityRangeDays(days)) setRangeDays(days);
+                  }}
+                  className={cn(
+                    'relative z-[1] min-w-[3.5rem] rounded-lg px-3.5 py-2 text-sm font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b334] focus-visible:ring-offset-2',
+                    selected
+                      ? 'text-[#071d30]'
+                      : 'text-[#4a6270] hover:text-[#071d30]',
+                  )}
+                >
+                  {days} d
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className="space-y-5 bg-[linear-gradient(180deg,#d7eef2_0%,#eef6fa_48%,#f4f9fb_100%)] px-5 py-5 sm:px-6 sm:py-6">
+      <div className="relative space-y-5 px-5 py-5 sm:px-6 sm:py-6">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <TotalChip
             label="Shifts created"
@@ -254,12 +255,12 @@ export function OrganizationActivityPanel({
         </div>
 
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[12px] font-medium text-[#071d30]/60">
+          <p className="text-[12px] font-medium text-[#4a6270]">
             Focus one metric on the chart · Prior window:{' '}
             <span className="font-semibold text-[#071d30]">{series.priorPeriodLabel}</span>
           </p>
           <div
-            className="inline-flex w-fit flex-wrap gap-1 rounded-2xl border border-[#071d30]/10 bg-white/70 p-1 shadow-[0_8px_20px_rgba(7,29,48,0.06)]"
+            className="inline-flex w-fit flex-wrap gap-1 rounded-2xl border border-white/55 bg-white/40 p-1 shadow-[0_8px_20px_rgba(7,29,48,0.06),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md"
             role="group"
             aria-label="Chart metrics"
           >
@@ -274,16 +275,16 @@ export function OrganizationActivityPanel({
                   onClick={() => setFocus(opt.id)}
                   className={cn(
                     'inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-[12px] font-semibold transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5ec8ff] focus-visible:ring-offset-1',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a6b6] focus-visible:ring-offset-1',
                     selected
-                      ? 'bg-[#071d30] text-white shadow-[0_8px_16px_rgba(7,29,48,0.22)]'
-                      : 'bg-transparent text-[#071d30]/65 hover:bg-[#5ec8ff]/15 hover:text-[#071d30]',
+                      ? 'bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] text-[#071d30] shadow-[0_8px_16px_rgba(228,179,52,0.28)]'
+                      : 'bg-transparent text-[#4a6270] hover:bg-white/50 hover:text-[#071d30]',
                   )}
                 >
                   <Icon
                     className={cn(
                       'h-3.5 w-3.5',
-                      selected ? 'text-[#5ec8ff]' : 'text-[#071d30]/45',
+                      selected ? 'text-[#071d30]' : 'text-[#4a6270]/70',
                     )}
                     aria-hidden
                   />
@@ -294,7 +295,7 @@ export function OrganizationActivityPanel({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/70 bg-white/40 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_14px_30px_rgba(7,29,48,0.08)] ring-1 ring-[#5ec8ff]/12 sm:p-4">
+        <div className="rounded-[1.25rem] border border-white/60 bg-white/35 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_14px_30px_rgba(7,29,48,0.06)] backdrop-blur-md sm:p-4">
           <OrganizationActivityChart
             series={series}
             focus={focus}
@@ -306,20 +307,20 @@ export function OrganizationActivityPanel({
         <div>
           <button
             type="button"
-            className="inline-flex items-center rounded-xl border border-[#16384f]/15 bg-[#071d30] px-3.5 py-2 text-sm font-semibold text-white shadow-[0_10px_20px_rgba(7,29,48,0.18)] transition-colors hover:bg-[#0c2844]"
+            className="inline-flex items-center rounded-xl border border-white/55 bg-white/50 px-3.5 py-2 text-sm font-semibold text-[#071d30] shadow-[0_10px_20px_rgba(7,29,48,0.08),inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md transition-colors hover:bg-white/70"
             aria-expanded={tableOpen}
             onClick={() => setTableOpen((v) => !v)}
           >
             {tableOpen ? 'Hide data table' : 'Show data table'}
           </button>
           {tableOpen ? (
-            <div className="mt-3 overflow-x-auto rounded-xl bg-white ring-1 ring-bh-border/60">
+            <div className="mt-3 overflow-x-auto rounded-xl border border-white/55 bg-white/45 ring-1 ring-white/40 backdrop-blur-md">
               <table className="min-w-full text-left text-sm">
                 <caption className="sr-only">
                   Organization activity by {series.granularity} for{' '}
                   {series.periodLabel}
                 </caption>
-                <thead className="border-b border-bh-border bg-bh-subtle/70 text-[11px] uppercase tracking-[0.12em] text-bh-text-muted">
+                <thead className="border-b border-white/50 bg-white/40 text-[11px] uppercase tracking-[0.12em] text-[#4a6270]">
                   <tr>
                     <th className="px-3 py-2.5 font-semibold">Period</th>
                     <th className="px-3 py-2.5 font-semibold">Created</th>
@@ -333,8 +334,8 @@ export function OrganizationActivityPanel({
                     <tr
                       key={b.key}
                       className={cn(
-                        'border-b border-bh-border/70 last:border-0',
-                        index % 2 === 1 ? 'bg-bh-subtle/35' : 'bg-white',
+                        'border-b border-white/40 last:border-0',
+                        index % 2 === 1 ? 'bg-white/30' : 'bg-transparent',
                       )}
                     >
                       <td className="px-3 py-2.5 font-semibold text-bh-text">
@@ -466,35 +467,43 @@ function TotalChip({
   const accents = {
     teal: {
       bar: 'bg-bh-teal',
-      icon: 'bg-[linear-gradient(140deg,#0b6f7c_0%,#2cc7d6_100%)] text-white shadow-[0_8px_16px_rgba(19,163,180,0.28)]',
+      orb: 'bg-[#16a6b6]/18',
+      card: 'bg-[linear-gradient(165deg,rgba(22,166,182,0.14)_0%,rgba(255,255,255,0.42)_52%,rgba(232,242,250,0.28)_100%)]',
+      icon: 'bg-[linear-gradient(140deg,#0b6f7c_0%,#2cc7d6_100%)] text-white shadow-[0_8px_16px_rgba(19,163,180,0.28)] ring-1 ring-white/45',
       stroke: '#087f8c',
       fill: 'rgba(22,166,182,0.16)',
       progress: 'bg-bh-teal',
-      delta: 'bg-bh-teal-soft text-bh-teal-strong',
+      delta: 'border-white/55 bg-white/50 text-bh-teal-strong',
     },
     blue: {
-      bar: 'bg-[#16384f]',
-      icon: 'bg-[linear-gradient(140deg,#071d30_0%,#1d4d68_100%)] text-[#5ec8ff] shadow-[0_8px_16px_rgba(7,29,48,0.28)]',
-      stroke: '#16384f',
-      fill: 'rgba(7,29,48,0.1)',
-      progress: 'bg-[#16384f]',
-      delta: 'bg-[#071d30]/[0.06] text-[#16384f]',
+      bar: 'bg-[#2563eb]',
+      orb: 'bg-[#2563eb]/14',
+      card: 'bg-[linear-gradient(165deg,rgba(37,99,235,0.12)_0%,rgba(255,255,255,0.44)_52%,rgba(232,242,250,0.28)_100%)]',
+      icon: 'bg-[linear-gradient(140deg,#1d4ed8_0%,#60a5fa_100%)] text-white shadow-[0_8px_16px_rgba(37,99,235,0.28)] ring-1 ring-white/45',
+      stroke: '#2563eb',
+      fill: 'rgba(37,99,235,0.12)',
+      progress: 'bg-[#2563eb]',
+      delta: 'border-white/55 bg-white/50 text-[#1d4ed8]',
     },
     honey: {
       bar: 'bg-[#e4b334]',
-      icon: 'bg-[#e4b334] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_16px_rgba(228,179,52,0.32)]',
+      orb: 'bg-[#e4b334]/20',
+      card: 'bg-[linear-gradient(165deg,rgba(228,179,52,0.16)_0%,rgba(255,255,255,0.44)_52%,rgba(232,242,250,0.28)_100%)]',
+      icon: 'bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_16px_rgba(228,179,52,0.32)] ring-1 ring-white/50',
       stroke: '#c9920f',
       fill: 'rgba(228,179,52,0.18)',
       progress: 'bg-[#e4b334]',
-      delta: 'bg-[#fff4d6] text-[#c9920f]',
+      delta: 'border-white/55 bg-white/50 text-[#a56800]',
     },
     navy: {
-      bar: 'bg-[#071d30]',
-      icon: 'bg-[#071d30] text-white shadow-[0_8px_16px_rgba(7,29,48,0.28)]',
-      stroke: '#071d30',
-      fill: 'rgba(7,29,48,0.12)',
-      progress: 'bg-[#071d30]',
-      delta: 'bg-[#071d30]/[0.06] text-[#071d30]',
+      bar: 'bg-[#16384f]',
+      orb: 'bg-[#16384f]/14',
+      card: 'bg-[linear-gradient(165deg,rgba(22,56,79,0.1)_0%,rgba(255,255,255,0.46)_52%,rgba(232,242,250,0.28)_100%)]',
+      icon: 'bg-[linear-gradient(140deg,#16384f_0%,#2a5570_100%)] text-[#e4b334] shadow-[0_8px_16px_rgba(7,29,48,0.22)] ring-1 ring-white/40',
+      stroke: '#16384f',
+      fill: 'rgba(22,56,79,0.12)',
+      progress: 'bg-[#16384f]',
+      delta: 'border-white/55 bg-white/50 text-[#16384f]',
     },
   } as const;
 
@@ -507,14 +516,28 @@ function TotalChip({
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        'group relative overflow-hidden rounded-2xl border border-white/70 bg-white/90 px-3.5 py-3.5 pl-4 text-left shadow-[0_10px_24px_rgba(7,29,48,0.06)] transition-[transform,background-color,box-shadow] duration-200',
-        'hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_16px_32px_rgba(7,29,48,0.12)]',
+        'group relative overflow-hidden rounded-[1.25rem] border border-white/60 px-3.5 py-3.5 pl-4 text-left',
+        'shadow-[0_12px_28px_rgba(7,29,48,0.06),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl saturate-150',
+        'transition-[transform,background-color,box-shadow] duration-200',
+        'hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(7,29,48,0.1)]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b334] focus-visible:ring-offset-2',
         'motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        theme.card,
         selected &&
-          'bg-white ring-2 ring-inset ring-[#e4b334]/70 shadow-[0_16px_32px_rgba(228,179,52,0.18)]',
+          'ring-2 ring-inset ring-[#e4b334]/65 shadow-[0_16px_32px_rgba(228,179,52,0.16)]',
       )}
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/85 to-transparent"
+      />
+      <span
+        aria-hidden
+        className={cn(
+          'bh-orb-drift pointer-events-none absolute -right-6 -top-8 h-20 w-20 rounded-full blur-2xl',
+          theme.orb,
+        )}
+      />
       <span
         aria-hidden
         className={cn('absolute inset-y-3 left-0 w-[3px] rounded-full', theme.bar)}
@@ -531,7 +554,7 @@ function TotalChip({
         </span>
         <span
           className={cn(
-            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold',
+            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold backdrop-blur-sm',
             theme.delta,
           )}
         >
@@ -544,12 +567,12 @@ function TotalChip({
         </span>
       </div>
 
-      <p className="relative mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#071d30]/55">
+      <p className="relative mt-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0a5f69]/80">
         {label}
       </p>
       <p className="relative bh-tabular mt-1 text-2xl font-bold tracking-tight text-[#071d30]">
         <CountUp value={value} />{' '}
-        <span className="text-sm font-semibold text-bh-text-secondary">{unit}</span>
+        <span className="text-sm font-semibold text-[#4a6270]">{unit}</span>
       </p>
 
       <div className="relative mt-2">
@@ -560,19 +583,19 @@ function TotalChip({
         />
       </div>
 
-      <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-bh-subtle">
+      <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-white/45 ring-1 ring-white/50">
         <div
           className={cn('bh-cal-bar h-full rounded-full', theme.progress)}
           style={{ width: `${flat ? 12 : barWidth}%` }}
         />
       </div>
 
-      <p className="relative mt-2 text-xs font-semibold text-bh-text">
+      <p className="relative mt-2 text-xs font-semibold text-[#071d30]">
         {flat
           ? 'Same as prior period'
           : `${delta > 0 ? '+' : ''}${delta} vs prior period`}
       </p>
-      <p className="relative mt-1 text-[11px] leading-4 text-bh-text-secondary">
+      <p className="relative mt-1 text-[11px] leading-4 text-[#4a6270]">
         {hint}
       </p>
     </button>

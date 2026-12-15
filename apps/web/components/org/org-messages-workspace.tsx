@@ -698,31 +698,36 @@ export function OrgMessagesWorkspace({
 
   return (
     <div
-      className="grid h-[calc(100dvh-13.5rem)] min-h-[26rem] w-full overflow-hidden rounded-[22px] border border-[rgba(11,42,67,0.10)] bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(247,251,253,0.98)_100%)] shadow-[0_22px_48px_rgba(7,29,48,0.08)] max-lg:grid-rows-[minmax(12rem,34%)_minmax(0,1fr)] lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]"
+      className="bh-org-surface-glass relative grid h-[calc(100dvh-7.5rem)] min-h-[26rem] w-full overflow-hidden max-lg:grid-rows-[minmax(12rem,34%)_minmax(0,1fr)] lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]"
     >
-      <aside className="relative flex min-h-0 flex-col overflow-hidden border-b border-[rgba(11,42,67,0.08)] bg-[linear-gradient(180deg,#f4f8fb_0%,#eef4f8_100%)] lg:border-b-0 lg:border-r">
-        <div className="relative overflow-hidden border-b border-white/10 bg-[#071d30] px-4 pb-3.5 pt-4">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
+      />
+      <aside className="relative flex min-h-0 flex-col overflow-hidden border-b border-white/45 bg-white/20 backdrop-blur-xl lg:border-b-0 lg:border-r lg:border-white/45">
+        <div className="relative overflow-hidden border-b border-white/45 px-4 pb-3.5 pt-4">
           <span
             aria-hidden
-            className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10 blur-2xl"
+            className="bh-orb-drift pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-[#16a6b6]/18 blur-2xl"
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.35),transparent)]"
+            className="bh-orb-drift pointer-events-none absolute -bottom-10 left-6 h-24 w-24 rounded-full bg-[#e4b334]/14 blur-2xl"
+            style={{ animationDelay: '-6s' }}
           />
           <div className="relative mb-3 flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#071d30] shadow-[0_8px_16px_rgba(0,0,0,0.2)]">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_16px_rgba(228,179,52,0.28)] ring-1 ring-white/50">
                 <MessageSquare className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               </span>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0a5f69]">
                   {copy.inboxLabel}
                 </p>
-                <p className="mt-0.5 truncate text-[15px] font-bold tracking-tight text-white">
+                <p className="mt-0.5 truncate text-[15px] font-bold tracking-tight text-[#071d30]">
                   {filtered.length} {copy.conversations}
                   {unreadLabel ? (
-                    <span className="ml-2 inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#071d30]">
+                    <span className="ml-2 inline-flex items-center rounded-full border border-white/55 bg-white/55 px-2 py-0.5 text-[10px] font-bold text-[#071d30] backdrop-blur-sm">
                       {unreadLabel} {copy.unread}
                     </span>
                   ) : null}
@@ -732,7 +737,7 @@ export function OrgMessagesWorkspace({
             <button
               type="button"
               onClick={() => void loadInbox()}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-white/15"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/55 bg-white/45 text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white/65"
               aria-label={copy.retry}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden />
@@ -741,7 +746,7 @@ export function OrgMessagesWorkspace({
 
           <label className="relative block">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#071d30]/55"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4a6270]"
               aria-hidden
             />
             <input
@@ -749,12 +754,12 @@ export function OrgMessagesWorkspace({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={copy.searchPlaceholder}
               aria-label={copy.searchPlaceholder}
-              className="h-11 w-full rounded-xl border border-white/15 bg-white pl-10 pr-3 text-sm font-medium text-[#071d30] shadow-[0_8px_18px_rgba(0,0,0,0.12)] outline-none transition placeholder:text-[#071d30]/45 focus:ring-2 focus:ring-[#5ec8ff]/50"
+              className="h-11 w-full rounded-xl border border-white/60 bg-white/50 pl-10 pr-3 text-sm font-medium text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] outline-none backdrop-blur-md transition placeholder:text-[#4a6270]/70 focus:ring-2 focus:ring-[#16a6b6]/45"
             />
           </label>
 
           {!online ? (
-            <p className="mt-2 rounded-lg border border-bh-warning/30 bg-bh-warning-soft px-2.5 py-1.5 text-xs font-medium text-[#071d30]">
+            <p className="mt-2 rounded-lg border border-bh-warning/30 bg-bh-warning-soft/80 px-2.5 py-1.5 text-xs font-medium text-[#071d30] backdrop-blur-sm">
               {copy.offline}
             </p>
           ) : null}
@@ -774,12 +779,12 @@ export function OrgMessagesWorkspace({
           {inboxLoading ? (
             <p className="px-3 py-4 text-sm text-bh-muted">{copy.loading}</p>
           ) : filtered.length === 0 ? (
-            <div className="m-2 rounded-2xl border border-[rgba(11,42,67,0.08)] bg-white/80 px-5 py-8 text-center shadow-sm">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#0b2a43,#0e4a5c)] text-[#f3d27a] shadow-md">
+            <div className="m-2 rounded-2xl border border-white/55 bg-white/40 px-5 py-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7adceb] via-[#16a6b6] to-[#0a5f69] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_8px_16px_rgba(22,166,182,0.28)] ring-1 ring-white/45">
                 <MessageSquare className="h-5 w-5" aria-hidden />
               </span>
               <p className="mt-4 text-sm font-semibold text-[#071d30]">{copy.emptyInbox}</p>
-              <p className="mt-1 text-xs leading-5 text-bh-muted">{copy.emptyInboxHint}</p>
+              <p className="mt-1 text-xs leading-5 text-[#4a6270]">{copy.emptyInboxHint}</p>
             </div>
           ) : (
             <ul className="space-y-1">
@@ -796,10 +801,10 @@ export function OrgMessagesWorkspace({
                       type="button"
                       onClick={() => setSelectedId(c.id)}
                       className={cn(
-                        'group relative flex w-full items-start gap-3 overflow-hidden rounded-2xl px-3 py-3 text-left transition duration-200',
+                        'group relative flex w-full items-start gap-3 overflow-hidden rounded-2xl border border-transparent px-3 py-3 text-left transition duration-200',
                         active
-                          ? 'bg-[linear-gradient(135deg,rgba(20,169,181,0.16),rgba(11,42,67,0.08))] shadow-[inset_0_0_0_1px_rgba(20,169,181,0.28)]'
-                          : 'hover:bg-white/80 hover:shadow-[0_8px_18px_rgba(7,29,48,0.05)]',
+                          ? 'border-white/60 bg-[linear-gradient(135deg,rgba(22,166,182,0.16)_0%,rgba(255,255,255,0.48)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_22px_rgba(7,29,48,0.06)] backdrop-blur-md'
+                          : 'hover:border-white/45 hover:bg-white/40 hover:shadow-[0_8px_18px_rgba(7,29,48,0.05)] hover:backdrop-blur-md',
                       )}
                     >
                       {unread ? (
@@ -836,7 +841,7 @@ export function OrgMessagesWorkspace({
                               {messagingInboxTime(c.lastMessageAt, locale)}
                             </p>
                             {unread ? (
-                              <span className="inline-flex min-w-[1.4rem] items-center justify-center rounded-full bg-[#0b2a43] px-1.5 py-0.5 text-[10px] font-bold text-[#f3d27a]">
+                              <span className="inline-flex min-w-[1.4rem] items-center justify-center rounded-full bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] px-1.5 py-0.5 text-[10px] font-bold text-[#071d30] shadow-[0_4px_10px_rgba(228,179,52,0.28)]">
                                 {unreadBadgeLabel(c.unreadCount)}
                               </span>
                             ) : null}
@@ -862,32 +867,45 @@ export function OrgMessagesWorkspace({
         </div>
       </aside>
 
-      <section className="relative flex min-h-0 flex-col overflow-hidden bg-[linear-gradient(180deg,#f7fbfd_0%,#ffffff_28%,#f3f8fb_100%)]">
+      <section className="relative flex min-h-0 flex-col overflow-hidden bg-white/15 backdrop-blur-xl">
+        <span
+          aria-hidden
+          className="bh-orb-drift pointer-events-none absolute -right-12 top-8 h-40 w-40 rounded-full bg-[#16a6b6]/12 blur-3xl"
+        />
+        <span
+          aria-hidden
+          className="bh-orb-drift pointer-events-none absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-[#e4b334]/10 blur-3xl"
+          style={{ animationDelay: '-8s' }}
+        />
         {!selected ? (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 text-center">
-            <div className="relative max-w-md overflow-hidden rounded-[24px] border border-[rgba(11,42,67,0.10)] bg-[linear-gradient(160deg,#0b2a43_0%,#0e4a5c_55%,#0f6b6b_100%)] px-8 py-10 text-white shadow-[0_24px_48px_rgba(7,29,48,0.18)]">
+          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 text-center">
+            <div className="relative max-w-md overflow-hidden rounded-[1.5rem] border border-white/60 bg-[linear-gradient(165deg,rgba(255,255,255,0.55)_0%,rgba(248,251,253,0.36)_48%,rgba(232,242,250,0.3)_100%)] px-8 py-10 shadow-[0_18px_40px_rgba(7,29,48,0.08),inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-xl">
               <span
                 aria-hidden
-                className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-[rgba(20,169,181,0.28)] blur-2xl"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
               />
               <span
                 aria-hidden
-                className="pointer-events-none absolute -bottom-14 -left-8 h-32 w-32 rounded-full bg-[rgba(228,179,52,0.18)] blur-2xl"
+                className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-[#16a6b6]/20 blur-2xl"
               />
-              <span className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[rgba(255,210,90,0.14)] ring-1 ring-[rgba(255,210,90,0.35)]">
-                <MessageSquare className="h-6 w-6 text-[#f3d27a]" aria-hidden />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -bottom-14 -left-8 h-32 w-32 rounded-full bg-[#e4b334]/16 blur-2xl"
+              />
+              <span className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_22px_rgba(228,179,52,0.28)] ring-1 ring-white/50">
+                <MessageSquare className="h-6 w-6" aria-hidden />
               </span>
-              <p className="relative mt-5 text-lg font-semibold tracking-[-0.02em]">
+              <p className="relative mt-5 text-lg font-semibold tracking-[-0.02em] text-[#071d30]">
                 {copy.emptyThread}
               </p>
-              <p className="relative mt-2 text-sm leading-6 text-white/70">
+              <p className="relative mt-2 text-sm leading-6 text-[#4a6270]">
                 {copy.emptyThreadHint}
               </p>
             </div>
           </div>
         ) : (
           <>
-            <header className="relative z-[1] flex shrink-0 items-center gap-3 border-b border-[rgba(11,42,67,0.08)] bg-white/80 px-4 py-3 backdrop-blur-md sm:px-5 sm:py-4">
+            <header className="relative z-[1] flex shrink-0 items-center gap-3 border-b border-white/45 bg-white/35 px-4 py-3 backdrop-blur-xl sm:px-5 sm:py-4">
               <WorkerAvatar name={selectedName} size="lg" tone="teal" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1137,7 +1155,7 @@ export function OrgMessagesWorkspace({
               <div ref={bottomRef} />
             </div>
 
-            <footer className="shrink-0 border-t border-[rgba(11,42,67,0.06)] bg-[#f0f4f7] px-3 py-2.5 sm:px-4">
+            <footer className="relative z-[1] shrink-0 border-t border-white/45 bg-white/30 px-3 py-2.5 backdrop-blur-xl sm:px-4">
               {!online ? (
                 <p className="mb-2 px-1 text-[11px] font-medium text-[#b42318]">
                   {copy.offline}
@@ -1146,10 +1164,10 @@ export function OrgMessagesWorkspace({
               <div className="relative flex items-end gap-2">
                 <div
                   className={cn(
-                    'relative flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] bg-white px-1.5 py-1 transition-[box-shadow,background-color] duration-200',
+                    'relative flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] border border-white/60 bg-white/55 px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md transition-[box-shadow,background-color] duration-200',
                     emojiOpen
                       ? 'ring-1 ring-[rgba(20,169,181,0.35)]'
-                      : 'ring-1 ring-[rgba(11,42,67,0.06)] focus-within:ring-[rgba(20,169,181,0.28)]',
+                      : 'focus-within:ring-1 focus-within:ring-[rgba(20,169,181,0.28)]',
                   )}
                 >
                   <button

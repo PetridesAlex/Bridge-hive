@@ -26,8 +26,8 @@ import { TextInput } from '@/components/ui/TextInput';
 import { APP_CONFIG } from '@/constants/config';
 import { colors, radii, shadows, spacing, typography } from '@/constants/theme';
 import { usePayouts } from '@/hooks/usePayouts';
-import { navigateBack } from '@/lib/navigation';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { navigateBack } from '@/lib/navigation';
 import {
   canEditPayoutAccount,
   payoutAccountScreenStatusLabel,
@@ -228,6 +228,7 @@ export default function PayoutSetupScreen() {
       router.replace('/auth/worker/pending');
       return;
     }
+    // Always return to the More settings list (not Home / a stale nested screen).
     navigateBack('/(tabs)/profile');
   };
 

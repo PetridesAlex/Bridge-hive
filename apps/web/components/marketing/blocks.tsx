@@ -4,10 +4,13 @@ import {
   CheckCircle2,
   ClipboardList,
   MapPin,
+  Scale,
   ShieldCheck,
+  UserRoundCheck,
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 
 import { AudienceJourney } from '@/components/marketing/AudienceJourney';
 import { Reveal } from '@/components/marketing/Reveal';
@@ -99,16 +102,73 @@ export function TrustPanel({
 }: {
   trust: MarketingDictionary['home']['trust'];
 }) {
+  const pillars = [
+    {
+      key: 'org',
+      title: trust.pillarOrg,
+      body: trust.pillarOrgBody,
+      Icon: Building2,
+      tone: 'teal' as const,
+    },
+    {
+      key: 'worker',
+      title: trust.pillarWorker,
+      body: trust.pillarWorkerBody,
+      Icon: UserRoundCheck,
+      tone: 'honey' as const,
+    },
+    {
+      key: 'admin',
+      title: trust.pillarAdmin,
+      body: trust.pillarAdminBody,
+      Icon: ShieldCheck,
+      tone: 'teal' as const,
+    },
+    {
+      key: 'scope',
+      title: trust.pillarScope,
+      body: trust.pillarScopeBody,
+      Icon: Scale,
+      tone: 'honey' as const,
+    },
+  ];
+
   return (
     <Reveal>
-      <div className="m-band m-band--teal overflow-hidden rounded-[1.4rem] px-6 py-10 sm:px-10">
-        <p className="m-eyebrow">{trust.eyebrow}</p>
-        <h3 className="mt-3 max-w-2xl text-[length:var(--m-title)] font-extrabold tracking-tight text-white">
-          {trust.title}
-        </h3>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[rgba(220,232,238,0.78)]">
-          {trust.body}
-        </p>
+      <div className="m-trust">
+        <div className="m-trust-panel">
+          <div className="m-trust-intro">
+            <div className="m-trust-mark" aria-hidden="true">
+              <ShieldCheck strokeWidth={1.85} />
+            </div>
+            <div className="m-trust-copy">
+              <p className="m-eyebrow m-trust-eyebrow">{trust.eyebrow}</p>
+              <h3 className="m-trust-title">{trust.title}</h3>
+              <p className="m-trust-body">{trust.body}</p>
+            </div>
+          </div>
+
+          <ul className="m-trust-pillars">
+            {pillars.map((pillar, index) => {
+              const Icon = pillar.Icon;
+              return (
+                <li
+                  key={pillar.key}
+                  className={`m-trust-pillar m-trust-pillar--${pillar.tone}`}
+                  style={{ '--m-trust-i': index } as CSSProperties}
+                >
+                  <span className="m-trust-pillar-icon" aria-hidden="true">
+                    <Icon strokeWidth={1.85} />
+                  </span>
+                  <div className="m-trust-pillar-copy">
+                    <strong>{pillar.title}</strong>
+                    <p>{pillar.body}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </Reveal>
   );

@@ -12,10 +12,14 @@ export function OrgTableShell({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-2xl border border-bh-border bg-bh-surface shadow-[0_1px_2px_rgba(7,29,48,0.04)]',
+        'bh-org-surface-glass relative overflow-hidden',
         className,
       )}
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
+      />
       {children}
     </div>
   );
@@ -46,7 +50,7 @@ export function OrgTableHeadCell({
           align === 'right' && 'justify-end',
         )}
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-bh-teal-soft text-bh-teal-strong">
+        <span className="flex h-6 w-6 items-center justify-center rounded-md border border-white/55 bg-white/50 text-bh-teal-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-sm">
           <Icon className="h-3.5 w-3.5" aria-hidden />
         </span>
         <span>{label}</span>
@@ -56,7 +60,7 @@ export function OrgTableHeadCell({
 }
 
 export const orgTableHeadClassName =
-  'border-b border-bh-border bg-gradient-to-b from-bh-subtle/80 to-bh-subtle/40 text-[11px] font-semibold uppercase tracking-[0.06em] text-bh-text-muted';
+  'border-b border-white/45 bg-white/30 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4a6270] backdrop-blur-md';
 
 export const orgTableRowClassName =
-  'group border-b border-bh-border/60 transition-colors last:border-0 hover:bg-bh-teal-soft/30';
+  'group border-b border-white/35 transition-colors last:border-0 hover:bg-white/35';

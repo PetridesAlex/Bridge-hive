@@ -26,6 +26,46 @@ const NAV_ICONS = {
   contact: Mail,
 } as const;
 
+const ORG_LETTER_IN_MS = 560;
+const ORG_STAGGER_MS = 28;
+const ORG_BASE_MS = 120;
+
+function OrgSignInLabel({
+  label,
+  animate,
+}: {
+  label: string;
+  animate: boolean;
+}) {
+  return (
+    <span className="m-nav-org-label">
+      <span className="sr-only">{label}</span>
+      <span aria-hidden="true" className="m-nav-org-letters">
+        {label.split('').map((char, index) => {
+          const entranceDelay = ORG_BASE_MS + index * ORG_STAGGER_MS;
+          const waveDelay = entranceDelay + ORG_LETTER_IN_MS + index * 42;
+          return (
+            <span
+              key={`${char}-${index}`}
+              className={`m-nav-org-wave${animate ? ' is-animate' : ''}`}
+              style={animate ? { animationDelay: `${waveDelay}ms` } : undefined}
+            >
+              <span
+                className={`m-nav-org-letter${animate ? ' is-animate' : ''}`}
+                style={
+                  animate ? { animationDelay: `${entranceDelay}ms` } : undefined
+                }
+              >
+                {char === ' ' ? '\u00A0' : char}
+              </span>
+            </span>
+          );
+        })}
+      </span>
+    </span>
+  );
+}
+
 /** Premium talent-credential mark for Recruitment — badge + brand honey. */
 function RecruitmentNavIcon({
   size = 18,
@@ -198,8 +238,11 @@ export function MarketingNav({ locale, dictionary }: MarketingNavProps) {
   const headerRef = useRef<HTMLElement>(null);
   const workerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const workerCloseRef = useRef<HTMLButtonElement>(null);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [brandReady, setBrandReady] = useState(false);
 
   const nav = dictionary.nav;
+  const orgLabelAnimate = brandReady && !reduceMotion;
 
   const openWorkerNotice = (trigger: HTMLButtonElement) => {
     workerTriggerRef.current = trigger;
@@ -212,6 +255,15 @@ export function MarketingNav({ locale, dictionary }: MarketingNavProps) {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduceMotion(media.matches);
+    setBrandReady(true);
+    const onChange = () => setReduceMotion(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
   }, []);
 
   useEffect(() => {
@@ -295,14 +347,15 @@ export function MarketingNav({ locale, dictionary }: MarketingNavProps) {
                   : null;
               const localizedHref = localizePath(item.href, locale);
               const current = pathname === localizedHref;
+              const isRecruitment = item.key === 'recruitment';
               return (
                 <Link
                   key={item.key}
                   href={localizedHref}
-                  className="m-nav-link"
+                  className={`m-nav-link${isRecruitment ? ' m-nav-link--recruitment' : ''}`}
                   aria-current={current ? 'page' : undefined}
                 >
-                  {item.key === 'recruitment' ? (
+                  {isRecruitment ? (
                     <RecruitmentNavIcon
                       className="m-nav-link-icon"
                       size={18}
@@ -315,7 +368,9 @@ export function MarketingNav({ locale, dictionary }: MarketingNavProps) {
                       aria-hidden="true"
                     />
                   ) : null}
-                  <span>{nav[item.key]}</span>
+                  <span className={isRecruitment ? 'm-nav-link-label' : undefined}>
+                    {nav[item.key]}
+                  </span>
                 </Link>
               );
             })}
@@ -347,8 +402,13 @@ export function MarketingNav({ locale, dictionary }: MarketingNavProps) {
               </span>
             </button>
             <Link href="/sign-in" className="m-nav-btn m-nav-btn--org">
-              {nav.orgSignIn}
-              <ArrowRight size={17} strokeWidth={2.1} aria-hidden="true" />
+              <OrgSignInLabel label={nav.orgSignIn} animate={orgLabelAnimate} />
+              <ArrowRight
+                className="m-nav-org-arrow"
+                size={17}
+                strokeWidth={2.1}
+                aria-hidden="true"
+              />
             </Link>
           </div>
 
@@ -372,20 +432,39 @@ export function MarketingNav({ locale, dictionary }: MarketingNavProps) {
                     ? NAV_ICONS[item.key as keyof typeof NAV_ICONS]
                     : null;
                 const localizedHref = localizePath(item.href, locale);
+                const isRecruitment = item.key === 'recruitment';
                 return (
                   <Link
                     key={item.key}
                     href={localizedHref}
-                    className="m-mobile-link"
+                    className={`m-mobile-link${isRecruitment ? ' m-mobile-link--recruitment' : ''}`}
                     aria-current={pathname === localizedHref ? 'page' : undefined}
                     onClick={() => setOpen(false)}
                   >
-                    {item.key === 'recruitment' ? (
-                      <RecruitmentNavIcon size={18} />
-                    ) : Icon ? (
-                      <Icon size={18} strokeWidth={1.85} aria-hidden="true" />
-                    ) : null}
-                    {nav[item.key]}
+                    {isRecruitment ? (
+                      <>
+                        <span className="m-mobile-recruitment-glow" aria-hidden="true" />
+                        <RecruitmentNavIcon size={20} />
+                        <span className="m-mobile-recruitment-copy">
+                          <span className="m-mobile-recruitment-kicker">
+                            {nav.recruitmentKicker}
+                          </span>
+                          <span className="m-mobile-recruitment-label">
+                            {nav[item.key]}
+                          </span>
+                        </span>
+                        <span className="m-mobile-recruitment-chevron" aria-hidden="true">
+                          →
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {Icon ? (
+                          <Icon size={18} strokeWidth={1.85} aria-hidden="true" />
+                        ) : null}
+                        {nav[item.key]}
+                      </>
+                    )}
                   </Link>
                 );
               })}
@@ -418,8 +497,13 @@ export function MarketingNav({ locale, dictionary }: MarketingNavProps) {
                 className="m-nav-btn m-nav-btn--org"
                 onClick={() => setOpen(false)}
               >
-                {nav.orgSignIn}
-                <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+                <OrgSignInLabel label={nav.orgSignIn} animate={orgLabelAnimate} />
+                <ArrowRight
+                  className="m-nav-org-arrow"
+                  size={16}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </Link>
             </nav>
           </div>

@@ -62,7 +62,7 @@ export function MarketingFooter({ locale, dictionary }: MarketingFooterProps) {
   };
 
   return (
-    <footer className="m-footer">
+    <footer className="m-footer m-lazy-scroll">
       <div className="m-footer-media" aria-hidden="true">
         <Image
           src="/marketing/footer-bg.jpg"

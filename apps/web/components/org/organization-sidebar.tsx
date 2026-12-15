@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 import { OrgNavLink } from '@/components/org/org-nav-link';
 import { useOrgMessagingAlerts } from '@/components/org/org-messaging-alerts-provider';
@@ -33,6 +34,74 @@ import {
   type OrgNavCapabilities,
   type OrgNavItem,
 } from '@bridge-hive/domain';
+
+const BRAND_LETTER_IN_MS = 700;
+const BRAND_STAGGER_MS = 36;
+const BRAND_BASE_MS = 80;
+
+function SidebarBrandWordmark({ animate }: { animate: boolean }) {
+  const bridge = 'Bridge'.split('');
+  const hive = 'Hive'.split('');
+
+  return (
+    <p className="font-[family-name:var(--font-org-display)] text-[22px] font-bold leading-none tracking-[-0.03em] sm:text-[24px]">
+      <span className="sr-only">Bridge Hive</span>
+      <span aria-hidden className="inline">
+        {bridge.map((char, index) => {
+          const entranceDelay = BRAND_BASE_MS + index * BRAND_STAGGER_MS;
+          const waveDelay = entranceDelay + BRAND_LETTER_IN_MS + index * 50;
+          return (
+            <span
+              key={`b-${char}-${index}`}
+              className={cn('bh-org-brand-wave', animate && 'is-animate')}
+              style={animate ? { animationDelay: `${waveDelay}ms` } : undefined}
+            >
+              <span
+                className={cn(
+                  'bh-org-brand-letter is-bridge text-white',
+                  animate && 'is-animate',
+                )}
+                style={
+                  animate ? { animationDelay: `${entranceDelay}ms` } : undefined
+                }
+              >
+                {char}
+              </span>
+            </span>
+          );
+        })}
+        <span className="inline-block w-[0.28em]" />
+        {hive.map((char, index) => {
+          const entranceDelay =
+            BRAND_BASE_MS +
+            bridge.length * BRAND_STAGGER_MS +
+            60 +
+            index * BRAND_STAGGER_MS;
+          const waveDelay = entranceDelay + BRAND_LETTER_IN_MS + index * 50;
+          return (
+            <span
+              key={`h-${char}-${index}`}
+              className={cn('bh-org-brand-wave', animate && 'is-animate')}
+              style={animate ? { animationDelay: `${waveDelay}ms` } : undefined}
+            >
+              <span
+                className={cn(
+                  'bh-org-brand-letter is-hive text-bh-honey',
+                  animate && 'is-animate',
+                )}
+                style={
+                  animate ? { animationDelay: `${entranceDelay}ms` } : undefined
+                }
+              >
+                {char}
+              </span>
+            </span>
+          );
+        })}
+      </span>
+    </p>
+  );
+}
 
 const ICONS: Record<OrgNavItem['id'], typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
@@ -80,6 +149,19 @@ export function OrganizationSidebar({
   ).filter((g) => items.some((i) => i.group === g));
   const messagingAlerts = useOrgMessagingAlerts();
   const messagesCopy = orgMessagesCopy('en');
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduceMotion(media.matches);
+    setReady(true);
+    const onChange = () => setReduceMotion(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  const brandAnimate = ready && !reduceMotion;
 
   return (
     <aside
@@ -88,20 +170,29 @@ export function OrganizationSidebar({
         className,
       )}
     >
-      {/* Matches OrganizationTopbar height + shared bottom edge */}
-      <div className="relative flex h-[76px] shrink-0 items-center overflow-hidden px-4 sm:h-[80px] sm:px-5">
-        <div className="relative flex min-w-0 items-center gap-3">
+      <div className="relative flex h-[84px] shrink-0 items-center overflow-hidden px-4 sm:h-[88px] sm:px-5">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
+        <span
+          aria-hidden
+          className="bh-orb-drift pointer-events-none absolute -left-6 -top-8 h-20 w-20 rounded-full bg-[#16a6b6]/20 blur-2xl"
+        />
+        <span
+          aria-hidden
+          className="bh-orb-drift pointer-events-none absolute -right-4 top-0 h-16 w-16 rounded-full bg-[#e0aa18]/18 blur-2xl"
+          style={{ animationDelay: '-5s' }}
+        />
+        <div className="relative flex min-w-0 items-center gap-3.5">
           <BridgeHiveMark
-            size={44}
+            size={48}
             priority
-            className="h-11 w-11 shrink-0 rounded-xl"
+            className="h-12 w-12 shrink-0 rounded-xl shadow-[0_10px_22px_rgba(0,0,0,0.28)] ring-1 ring-white/15"
           />
           <div className="min-w-0">
-            <p className="truncate text-[16px] font-bold leading-none tracking-[-0.02em]">
-              <span className="text-white">Bridge</span>{' '}
-              <span className="text-bh-honey">Hive</span>
-            </p>
-            <p className="mt-1 truncate text-[10px] font-medium uppercase tracking-[0.12em] text-bh-sidebar-muted">
+            <SidebarBrandWordmark animate={brandAnimate} />
+            <p className="mt-1.5 truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-bh-sidebar-muted">
               Organization workspace
             </p>
           </div>

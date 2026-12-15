@@ -80,7 +80,7 @@
         "expo-image-picker",
         {
           "photosPermission": "BridgeHive uses your photo library so you can choose a profile photo or upload credential and payout documents.",
-          "cameraPermission": "BridgeHive uses your camera so you can take a profile photo.",
+          "cameraPermission": "BridgeHive uses your camera so you can take a profile photo or photograph your credential documents.",
           "microphonePermission": false
         }
       ],

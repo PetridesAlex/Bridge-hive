@@ -202,30 +202,37 @@ export function WardLibraryPanel({
           className="mt-4"
         >
           {locationWards.length === 0 ? (
-            <div className="relative overflow-hidden rounded-2xl border border-[#16384f]/10 bg-white/75 px-6 py-9 text-center shadow-[0_10px_24px_rgba(7,29,48,0.05)]">
+            <div className="relative overflow-hidden rounded-[1.35rem] border border-[#16384f]/12 bg-gradient-to-b from-white via-[#f7fbfd] to-[#eef6fa] px-6 py-10 text-center shadow-[0_16px_36px_rgba(7,29,48,0.07),inset_0_1px_0_rgba(255,255,255,0.9)]">
               <span
                 aria-hidden
-                className="pointer-events-none absolute -left-8 -top-10 h-24 w-24 rounded-full bg-bh-teal/20 blur-2xl"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#16a6b6]/50 to-transparent"
               />
               <span
                 aria-hidden
-                className="bh-orb-drift pointer-events-none absolute -bottom-10 right-6 h-20 w-20 rounded-full bg-[#5ec8ff]/15 blur-2xl"
+                className="pointer-events-none absolute -left-10 -top-12 h-28 w-28 rounded-full bg-bh-teal/18 blur-3xl"
               />
-              <span className="relative mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#e4b334] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_20px_rgba(228,179,52,0.35)]">
-                <Layers className="h-5 w-5" strokeWidth={2.4} aria-hidden />
+              <span
+                aria-hidden
+                className="bh-orb-drift pointer-events-none absolute -bottom-12 right-4 h-24 w-24 rounded-full bg-[#e4b334]/18 blur-3xl"
+              />
+              <span className="relative mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[#ffe27a] via-[#e4b334] to-[#c9920f] text-[#071d30] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_12px_24px_rgba(228,179,52,0.38)] ring-1 ring-white/50">
+                <Layers className="h-[1.35rem] w-[1.35rem]" strokeWidth={2.4} aria-hidden />
               </span>
-              <p className="relative mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-bh-teal-strong">
-                Units
+              <p className="relative mt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0a5f69]">
+                Department coverage
               </p>
-              <h3 className="relative mt-1 text-lg font-bold tracking-tight text-[#071d30]">
-                No units yet
+              <h3 className="relative mt-2 text-[1.35rem] font-semibold tracking-[-0.03em] text-[#071d30] sm:text-[1.45rem]">
+                Set up your first unit
               </h3>
-              <p className="relative mx-auto mt-1.5 max-w-sm text-sm leading-6 text-bh-text-secondary">
-                {selectedLocation?.name ?? 'This location'} has no saved wards.
-                Add from the library so shifts can target departments.
+              <p className="relative mx-auto mt-2.5 max-w-[22rem] text-[0.95rem] font-medium leading-relaxed tracking-[-0.01em] text-[#4a6270]">
+                <span className="font-semibold text-[#071d30]">
+                  {selectedLocation?.name ?? 'This location'}
+                </span>{' '}
+                has no departments yet. Choose units from the library to route
+                shifts with precision.
               </p>
               {canManageWards ? (
-                <div className="relative mt-5 flex justify-center">
+                <div className="relative mt-6 flex justify-center">
                   <WardLibraryDialog
                     slug={slug}
                     locations={locations}
@@ -233,7 +240,7 @@ export function WardLibraryPanel({
                     defaultLocationId={locationId}
                     compactTrigger={false}
                     triggerTone="navy"
-                    triggerLabel="Add from library"
+                    triggerLabel="Browse unit library"
                     onCreated={(created) => handleCreated(created)}
                   />
                 </div>

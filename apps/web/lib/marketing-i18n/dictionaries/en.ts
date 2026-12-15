@@ -11,6 +11,7 @@ export const en = {
     organizations: 'Organizations',
     professionals: 'Professionals',
     recruitment: 'Recruitment',
+    recruitmentKicker: 'Featured pathway',
     howItWorks: 'How it works',
     about: 'About',
     contact: 'Contact',
@@ -210,7 +211,7 @@ export const en = {
     },
     hiw: {
       eyebrow: 'How it works',
-      title: 'From opening to settlement',
+      title: 'From opening to',
       titleAccent: 'settlement',
       lede:
         'A concise view of the shared operational loop — then the two detailed paths below.',
@@ -262,6 +263,14 @@ export const en = {
       title: 'Platform checks — not a blanket clinical guarantee',
       body:
         'Bridge Hive runs structured account review for organizations and workers: credentials and bank details for wage payouts are examined by a platform administrator before marketplace access. The platform does not replace employer clinical judgment, professional registration boards, or local employment law — and activation is never automatic after signup alone.',
+      pillarOrg: 'Organization review',
+      pillarOrgBody: 'Hospital accounts are provisioned after partner review — not open self-signup.',
+      pillarWorker: 'Worker credentials',
+      pillarWorkerBody: 'Role documents and payout bank details are checked before activation.',
+      pillarAdmin: 'Admin gate',
+      pillarAdminBody: 'A platform administrator unlocks marketplace access — never automatic.',
+      pillarScope: 'Clear scope',
+      pillarScopeBody: 'We do not replace clinical judgment, boards, or local employment law.',
     },
     inquiry: {
       title: 'Ready to structure your staffing workflow?',

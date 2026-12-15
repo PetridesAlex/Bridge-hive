@@ -1,9 +1,7 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
-import { OrgBreadcrumbBar } from '@/components/org/org-breadcrumb-bar';
 import { OrganizationSidebar } from '@/components/org/organization-sidebar';
 import type { SwitcherOrg } from '@/components/org/organization-switcher';
 import {
@@ -15,10 +13,9 @@ import type { OrgNavCapabilities } from '@bridge-hive/domain';
 import { orgDisplayFont } from '@/lib/org-display-font';
 import { cn } from '@/lib/utils';
 
+/** Mobile-only nav trigger — no sticky breadcrumb header. */
 export function OrganizationTopbar({
   slug,
-  orgName,
-  orgLogoUrl,
   current,
   memberships,
   capabilities,
@@ -34,35 +31,10 @@ export function OrganizationTopbar({
   userLabel: string;
   userEmail?: string | null;
 }) {
-  void orgLogoUrl;
   const [menuOpen, setMenuOpen] = useState(false);
-  const pathname = usePathname();
-  const onDashboard = pathname === `/org/${slug}/dashboard`;
 
   return (
-    <header
-      className={cn(
-        'relative sticky top-0 z-30 flex h-[76px] items-center gap-3 overflow-hidden border-b border-[#d4e2eb] px-4 sm:h-[80px] sm:px-6 lg:px-8',
-        onDashboard && 'min-[1180px]:hidden',
-      )}
-    >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-white/78 backdrop-blur-2xl"
-      />
-      <div
-        aria-hidden
-        className="bh-org-topbar-mesh pointer-events-none absolute inset-0"
-      />
-      <div
-        aria-hidden
-        className="bh-gradient-sheen pointer-events-none absolute inset-0 opacity-50 bg-[linear-gradient(115deg,transparent_10%,rgba(255,255,255,0.55)_46%,transparent_78%)]"
-      />
-      <div
-        aria-hidden
-        className="bh-org-topbar-line pointer-events-none absolute inset-x-0 bottom-0 h-[3px]"
-      />
-
+    <>
       <button
         type="button"
         aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -70,54 +42,42 @@ export function OrganizationTopbar({
         aria-controls="org-mobile-nav"
         onClick={() => setMenuOpen((open) => !open)}
         className={cn(
-          'group relative z-10 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl min-[1180px]:hidden',
-          'border border-[#071d30]/12 bg-[linear-gradient(145deg,#071d30_0%,#0e4a5c_55%,#16a6b6_120%)]',
-          'text-white shadow-[0_10px_24px_rgba(7,29,48,0.22),inset_0_1px_0_rgba(255,255,255,0.14)]',
+          'group fixed left-4 top-4 z-40 flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl min-[1180px]:hidden',
+          'border border-white/55 bg-white/45 text-[#071d30] shadow-[0_12px_28px_rgba(7,29,48,0.12),inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-xl',
           'transition-all duration-300 ease-out',
-          'hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(7,29,48,0.28),inset_0_1px_0_rgba(255,255,255,0.18)]',
+          'hover:-translate-y-0.5 hover:bg-white/65 hover:shadow-[0_16px_32px_rgba(7,29,48,0.16)]',
           'active:translate-y-0 active:scale-[0.97]',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bh-teal focus-visible:ring-offset-2 focus-visible:ring-offset-[#eef5fb]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bh-teal focus-visible:ring-offset-2',
           'motion-reduce:transition-none motion-reduce:hover:translate-y-0',
           menuOpen &&
-            'border-bh-honey/40 shadow-[0_12px_28px_rgba(201,146,15,0.28),inset_0_1px_0_rgba(255,255,255,0.16)]',
+            'border-[#e4b334]/45 bg-white/70 shadow-[0_14px_30px_rgba(228,179,52,0.22)]',
         )}
       >
         <span
           aria-hidden
-          className="bh-gradient-sheen pointer-events-none absolute inset-0 opacity-40 bg-[linear-gradient(110deg,transparent_20%,rgba(255,255,255,0.22)_48%,transparent_72%)]"
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-3 -top-3 h-10 w-10 rounded-full bg-bh-honey/25 blur-xl transition-opacity duration-300 group-hover:opacity-90"
+          className="pointer-events-none absolute -right-3 -top-3 h-10 w-10 rounded-full bg-[#e4b334]/20 blur-xl transition-opacity duration-300 group-hover:opacity-90"
         />
         <span className="relative flex h-3.5 w-4 flex-col justify-between" aria-hidden>
           <span
             className={cn(
-              'block h-[1.5px] origin-center rounded-full bg-white shadow-[0_0_0_0.5px_rgba(255,255,255,0.15)] transition-all duration-300 ease-out',
-              'group-hover:bg-bh-honey',
+              'block h-[1.5px] origin-center rounded-full bg-[#071d30] transition-all duration-300 ease-out',
               menuOpen ? 'translate-y-[6px] rotate-45' : 'w-full',
             )}
           />
           <span
             className={cn(
-              'block h-[1.5px] origin-center rounded-full bg-white/90 shadow-[0_0_0_0.5px_rgba(255,255,255,0.12)] transition-all duration-300 ease-out',
-              'group-hover:bg-bh-honey/90',
+              'block h-[1.5px] origin-center rounded-full bg-[#071d30]/85 transition-all duration-300 ease-out',
               menuOpen ? 'w-0 scale-x-0 opacity-0' : 'w-[70%]',
             )}
           />
           <span
             className={cn(
-              'block h-[1.5px] origin-center rounded-full bg-white shadow-[0_0_0_0.5px_rgba(255,255,255,0.15)] transition-all duration-300 ease-out',
-              'group-hover:bg-bh-honey',
+              'block h-[1.5px] origin-center rounded-full bg-[#071d30] transition-all duration-300 ease-out',
               menuOpen ? 'w-full -translate-y-[6px] -rotate-45' : 'w-[85%]',
             )}
           />
         </span>
       </button>
-
-      <div className="relative z-10 min-w-0 flex-1">
-        <OrgBreadcrumbBar slug={slug} orgName={orgName} />
-      </div>
 
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
         <DialogContent
@@ -141,6 +101,6 @@ export function OrganizationTopbar({
           />
         </DialogContent>
       </Dialog>
-    </header>
+    </>
   );
 }

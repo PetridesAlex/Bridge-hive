@@ -3,6 +3,7 @@
 import {
   Briefcase,
   Building2,
+  CalendarDays,
   ClipboardCheck,
   FileSearch,
   Headphones,
@@ -53,6 +54,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Organizations',
     icon: Building2,
     badgeKey: 'organizations',
+    visible: (c) => c.canManageOrganizations,
+  },
+  {
+    href: '/admin/shifts',
+    label: 'Shifts',
+    icon: CalendarDays,
     visible: (c) => c.canManageOrganizations,
   },
   {

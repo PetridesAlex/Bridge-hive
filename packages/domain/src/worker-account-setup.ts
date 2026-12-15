@@ -15,6 +15,7 @@ export const WORKER_ACCOUNT_SETUP_ROUTE_PREFIXES = [
   '/auth/worker/choose-role',
   '/auth/callback',
   '/documents',
+  '/guide',
   '/payout-setup',
   '/notifications',
   '/profile/account',

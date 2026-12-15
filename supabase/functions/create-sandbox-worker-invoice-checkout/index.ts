@@ -4,6 +4,18 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import Stripe from 'https://esm.sh/stripe@17.5.0?target=deno';
+import {
+  CHECKOUT_API_VERSION,
+  checkoutBrandingParams,
+  checkoutCardWalletParams,
+  CHECKOUT_PRESENTATION,
+  checkoutInvoiceProduct,
+  formatCheckoutDate,
+  formatCheckoutMoney,
+  checkoutSessionHasBridgeHiveBranding,
+  checkoutSessionUsesCardWalletsOnly,
+  checkoutSessionUsesCurrentPresentation,
+} from '../_shared/checkout-payment-methods.ts';
 import { resolveSandboxPaymentSecrets } from '../_shared/stripe-mode.ts';
 
 const corsHeaders = {
@@ -131,7 +143,7 @@ Deno.serve(async (req) => {
     const { data: invoice, error: invoiceError } = await supabase
       .from('worker_sandbox_commission_invoices')
       .select(
-        'id, invoice_number, worker_id, status, currency, commission_amount_minor, commission_rate_bps, stripe_customer_id, stripe_checkout_session_id',
+        'id, invoice_number, worker_id, status, currency, gross_amount_minor, commission_amount_minor, commission_rate_bps, issued_at, due_at, stripe_customer_id, stripe_checkout_session_id',
       )
       .eq('id', invoiceId)
       .eq('worker_id', user.id)
@@ -146,7 +158,7 @@ Deno.serve(async (req) => {
     }
 
     const stripe = new Stripe(resolved.key, {
-      apiVersion: '2024-11-20.acacia',
+      apiVersion: CHECKOUT_API_VERSION as Stripe.LatestApiVersion,
       httpClient: Stripe.createFetchHttpClient(),
     });
 
@@ -173,7 +185,10 @@ Deno.serve(async (req) => {
         if (
           existing.status === 'open' &&
           existing.url &&
-          existing.amount_total === invoice.commission_amount_minor
+          existing.amount_total === invoice.commission_amount_minor &&
+          checkoutSessionUsesCardWalletsOnly(existing.payment_method_types) &&
+          checkoutSessionHasBridgeHiveBranding(existing) &&
+          checkoutSessionUsesCurrentPresentation(existing)
         ) {
           return json({ url: existing.url, reused: true, lane: 'sandbox' });
         }
@@ -192,16 +207,24 @@ Deno.serve(async (req) => {
       {
         customer: customerId,
         mode: 'payment',
+        ...checkoutCardWalletParams,
+        ...checkoutBrandingParams(Deno.env.get('STRIPE_TEST_CHECKOUT_LOGO_FILE')),
         line_items: [
           {
             quantity: 1,
             price_data: {
               currency: String(invoice.currency).toLowerCase(),
               unit_amount: invoice.commission_amount_minor,
-              product_data: {
-                name: 'TEST Bridge Hive commission invoice',
-                description: `TEST ${invoice.invoice_number} — ${ratePercent}% (sandbox)`,
-              },
+              product_data: checkoutInvoiceProduct({
+                invoiceNumber: invoice.invoice_number,
+                ratePercent,
+                grossLabel: formatCheckoutMoney(
+                  invoice.gross_amount_minor,
+                  invoice.currency,
+                ),
+                issuedLabel: formatCheckoutDate(invoice.issued_at),
+                dueLabel: formatCheckoutDate(invoice.due_at),
+              }),
             },
           },
         ],
@@ -213,6 +236,7 @@ Deno.serve(async (req) => {
           bridge_hive_invoice_number: invoice.invoice_number,
           bridge_hive_stripe_mode: 'test',
           bridge_hive_lane: 'sandbox',
+          bridge_hive_checkout_presentation: CHECKOUT_PRESENTATION,
         },
         payment_intent_data: {
           receipt_email: user.email ?? undefined,
@@ -224,7 +248,7 @@ Deno.serve(async (req) => {
           },
         },
       },
-      { idempotencyKey: `sandbox-invoice-checkout-${invoice.id}-v1` },
+      { idempotencyKey: `sandbox-invoice-checkout-${invoice.id}-v10` },
     );
 
     if (!session.url) {

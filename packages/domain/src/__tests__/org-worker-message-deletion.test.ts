@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import {
   canDeleteMessage,
+  canEditMessage,
   canReactToMessage,
   isMessagingDeleteUnavailableError,
   mergeThreadSnapshot,
@@ -29,6 +30,13 @@ function row(overrides: Partial<OrgWorkerMessageRow> = {}): OrgWorkerMessageRow 
 }
 
 describe('message deletion helpers', () => {
+  it('lets a sender edit only their own, real, undeleted messages', () => {
+    expect(canEditMessage(row(), ME)).toBe(true);
+    expect(canEditMessage(row(), OTHER)).toBe(false);
+    expect(canEditMessage(row({ deletedAt: '2026-11-13T11:00:00.000Z' }), ME)).toBe(false);
+    expect(canEditMessage(row({ id: 'temp-1' }), ME)).toBe(false);
+  });
+
   it('lets a sender delete only their own, real, undeleted messages', () => {
     expect(canDeleteMessage(row(), ME)).toBe(true);
     expect(canDeleteMessage(row(), OTHER)).toBe(false);

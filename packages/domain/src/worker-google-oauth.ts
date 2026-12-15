@@ -5,6 +5,16 @@
 
 export const WORKER_OAUTH_CALLBACK_PATH = '/auth/callback';
 
+/**
+ * Expo web dev servers bind 8081, then the next free port (8082, …).
+ * Port 3000 is the organization site and must stay rejected.
+ */
+function isLocalExpoWebPort(port: string): boolean {
+  if (port === '' || port === '8081') return true;
+  const value = Number(port);
+  return Number.isInteger(value) && value >= 8082 && value <= 8099;
+}
+
 /** Schemes allowed for worker OAuth return URLs. */
 export const WORKER_OAUTH_ALLOWED_SCHEMES = [
   'bridgehive',
@@ -42,8 +52,7 @@ export function isAllowedWorkerOAuthRedirectUri(
     if (url.protocol === 'http:' || url.protocol === 'https:') {
       const host = url.hostname;
       const isExpoWebLocal =
-        (host === 'localhost' || host === '127.0.0.1') &&
-        (url.port === '8081' || url.port === '');
+        (host === 'localhost' || host === '127.0.0.1') && isLocalExpoWebPort(url.port);
       const isExpoHosted =
         host.endsWith('.exp.direct') || host.endsWith('.expo.dev');
       if (!isExpoWebLocal && !isExpoHosted) return false;

@@ -328,10 +328,10 @@ describe('stripe checkout request guards', () => {
 
   it('rotates checkout idempotency key after non-open sessions', () => {
     expect(checkoutIdempotencyKey('inv-1', null, null)).toBe(
-      'invoice-checkout-inv-1-v1',
+      'invoice-checkout-inv-1-v10',
     );
     expect(checkoutIdempotencyKey('inv-1', 'cs_open', 'open')).toBe(
-      'invoice-checkout-inv-1-v1',
+      'invoice-checkout-inv-1-v10',
     );
     expect(checkoutIdempotencyKey('inv-1', 'cs_expired', 'expired')).toBe(
       'invoice-checkout-inv-1-cs_expired',

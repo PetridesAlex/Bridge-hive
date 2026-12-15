@@ -173,7 +173,8 @@ Deno.serve(async (req) => {
         amount,
         currency,
         customer: customerId,
-        automatic_payment_methods: { enabled: true },
+        // Card only (Apple Pay / Google Pay ride on card), matching hosted Checkout.
+        payment_method_types: ['card'],
         receipt_email: user.email ?? undefined,
         description: `Bridge Hive commission ${invoice.invoice_number} — ${ratePercent}%`,
         metadata: {
@@ -189,6 +190,7 @@ Deno.serve(async (req) => {
           invoice.id,
           known.latestId,
           known.latestStatus,
+          'invoice-pi-card',
         ),
       },
     );
@@ -207,8 +209,12 @@ Deno.serve(async (req) => {
       lane: 'live',
       receiptLabel: null,
     });
-  } catch {
-    console.error('create-worker-invoice-payment-sheet error');
+  } catch (err) {
+    const e = err as { type?: string; code?: string; param?: string; message?: string };
+    console.error(
+      'create-worker-invoice-payment-sheet error',
+      JSON.stringify({ type: e?.type, code: e?.code, param: e?.param, message: e?.message }),
+    );
     return json({ error: 'internal_error' }, 500);
   }
 });

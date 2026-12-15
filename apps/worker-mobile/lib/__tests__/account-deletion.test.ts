@@ -31,6 +31,15 @@ describe('detectAuthProviderKind', () => {
     ).toBe('google');
   });
 
+  it('detects Sign in with Apple identities for Apple reauth', () => {
+    expect(
+      detectAuthProviderKind({
+        identities: [{ provider: 'apple' }],
+        app_metadata: { provider: 'apple' },
+      }),
+    ).toBe('apple');
+  });
+
   it('detects email identities for password reauth', () => {
     expect(
       detectAuthProviderKind({

@@ -12,6 +12,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.bridgehive.worker",
       "buildNumber": "1",
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -38,6 +39,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-apple-authentication",
       "./plugins/withNavyOnlySplash.js",
       [
         "expo-splash-screen",

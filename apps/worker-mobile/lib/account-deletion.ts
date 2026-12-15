@@ -15,7 +15,7 @@ export type AccountDeletionResult = {
   jwtNote?: string;
 };
 
-export type AuthProviderKind = 'email' | 'google' | 'unknown';
+export type AuthProviderKind = 'email' | 'google' | 'apple' | 'unknown';
 
 export function detectAuthProviderKind(user: {
   app_metadata?: Record<string, unknown> | null;
@@ -29,9 +29,11 @@ export function detectAuthProviderKind(user: {
   );
   if (providers.has('google') && !providers.has('email')) return 'google';
   if (providers.has('google') && providers.has('email')) return 'google';
+  if (providers.has('apple')) return 'apple';
   if (providers.has('email')) return 'email';
   const meta = String(user?.app_metadata?.provider || '').toLowerCase();
   if (meta === 'google') return 'google';
+  if (meta === 'apple') return 'apple';
   if (meta === 'email') return 'email';
   return 'unknown';
 }

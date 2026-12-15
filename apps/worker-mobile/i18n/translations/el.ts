@@ -538,6 +538,8 @@ export const el: TranslationCatalog = {
     deleteAccountReauthEmail: 'Εισαγάγετε τον κωδικό σας για να συνεχίσετε αυτή την ευαίσθητη ενέργεια.',
     deleteAccountReauthGoogle:
       'Συνεχίστε με Google για να επιβεβαιώσετε αυτή την ευαίσθητη ενέργεια. Δεν απαιτείται κωδικός για λογαριασμούς μόνο μέσω Google.',
+    deleteAccountReauthApple:
+      'Συνεχίστε με Apple για να επιβεβαιώσετε αυτή την ευαίσθητη ενέργεια. Δεν απαιτείται κωδικός για λογαριασμούς μέσω Apple.',
     deleteAccountPasswordPlaceholder: 'Κωδικός',
     deleteAccountPasswordRequired: 'Εισαγάγετε τον κωδικό σας για να συνεχίσετε.',
     deleteAccountReauthFailed: 'Δεν ήταν δυνατή η επαλήθευση. Δοκιμάστε ξανά.',

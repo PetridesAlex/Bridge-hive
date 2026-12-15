@@ -535,6 +535,7 @@ export const en = {
     deleteAccountReauthTitle: 'Confirm it is you',
     deleteAccountReauthEmail: 'Enter your password to continue with this sensitive action.',
     deleteAccountReauthGoogle: 'Continue with Google to confirm this sensitive action. No password is required for Google-only accounts.',
+    deleteAccountReauthApple: 'Continue with Apple to confirm this sensitive action. No password is required for Apple accounts.',
     deleteAccountPasswordPlaceholder: 'Password',
     deleteAccountPasswordRequired: 'Enter your password to continue.',
     deleteAccountReauthFailed: 'Could not reauthenticate. Please try again.',

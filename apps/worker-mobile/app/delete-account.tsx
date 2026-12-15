@@ -35,6 +35,7 @@ import {
   detectAuthProviderKind,
   requestWorkerAccountDeletion,
 } from '@/lib/account-deletion';
+import { signInWithAppleNative } from '@/lib/apple-auth';
 import { signInWithGoogleOAuth } from '@/lib/oauth';
 import { clearPendingShiftRoute } from '@/lib/push/pending-shift';
 import { supabase } from '@/lib/supabase';
@@ -299,6 +300,17 @@ export default function DeleteAccountScreen() {
         return;
       }
 
+      if (provider === 'apple') {
+        const result = await signInWithAppleNative();
+        if (result.cancelled) return;
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        setStep('final');
+        return;
+      }
+
       setError(t('profile.deleteAccountReauthFailed'));
     } finally {
       setReauthBusy(false);
@@ -460,7 +472,9 @@ export default function DeleteAccountScreen() {
             <Text style={styles.lead}>
               {provider === 'google'
                 ? t('profile.deleteAccountReauthGoogle')
-                : t('profile.deleteAccountReauthEmail')}
+                : provider === 'apple'
+                  ? t('profile.deleteAccountReauthApple')
+                  : t('profile.deleteAccountReauthEmail')}
             </Text>
             {provider === 'email' ? (
               <TextInput

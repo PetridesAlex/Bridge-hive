@@ -33,6 +33,7 @@ import { Platform } from 'react-native';
 
 import { i18n } from '@/i18n';
 import { clearAvatarUrlCache } from '@/lib/avatar';
+import { signInWithAppleNative } from '@/lib/apple-auth';
 import { syncGuideSessionUser } from '@/lib/guide/session';
 import { homeRouteForWorker } from '@/lib/home-route';
 import { deactivateCurrentPushDevice } from '@/lib/push/client';
@@ -95,6 +96,7 @@ type AuthContextValue = {
   retryBootstrap: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signInWithGoogle: () => Promise<{ error?: string; cancelled?: boolean }>;
+  signInWithApple: () => Promise<{ error?: string; cancelled?: boolean }>;
   /** Google account was chosen and the session/profile are still being established. */
   googleSignInCompleting: boolean;
   signUpWorker: (input: WorkerSignUpInput) => Promise<WorkerSignUpResult>;
@@ -472,6 +474,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const signInWithApple = useCallback(async () => {
+    const result = await signInWithAppleNative();
+    if (!result.error && !result.cancelled) {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) setSession(data.session);
+    }
+    return result;
+  }, []);
+
   const signUpWorker = useCallback(async (input: WorkerSignUpInput) => {
     const fullName = input.fullName.trim();
     const phone = input.phone.trim();
@@ -766,6 +777,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       retryBootstrap,
       signIn,
       signInWithGoogle,
+      signInWithApple,
       googleSignInCompleting,
       signUpWorker,
       resendSignupConfirmation,
@@ -797,6 +809,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       retryBootstrap,
       signIn,
       signInWithGoogle,
+      signInWithApple,
       googleSignInCompleting,
       signUpWorker,
       resendSignupConfirmation,

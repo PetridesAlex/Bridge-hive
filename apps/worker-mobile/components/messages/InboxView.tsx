@@ -90,15 +90,18 @@ function ConversationRow({
 }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
-  const unreadPulse = useSharedValue(reduced || item.unreadCount === 0 ? 0 : 0.35);
+  const unreadPulse = useSharedValue(0);
 
   useEffect(() => {
-    if (reduced || item.unreadCount === 0) {
+    if (reduced) {
       unreadPulse.value = 0;
       return;
     }
     unreadPulse.value = withRepeat(
-      withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.quad) }),
+      withTiming(1, {
+        duration: item.unreadCount > 0 ? 1600 : 2200,
+        easing: Easing.inOut(Easing.quad),
+      }),
       -1,
       true,
     );
@@ -108,8 +111,8 @@ function ConversationRow({
     transform: [{ scale: scale.value }],
   }));
   const pulseStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(unreadPulse.value, [0, 1], [0.2, 0.55]),
-    transform: [{ scale: interpolate(unreadPulse.value, [0, 1], [1, 1.22]) }],
+    opacity: interpolate(unreadPulse.value, [0, 1], [0.28, 0.85]),
+    transform: [{ scale: interpolate(unreadPulse.value, [0, 1], [1, 1.08]) }],
   }));
 
   const name = item.organizationName?.trim() || copy.organization;
@@ -139,17 +142,10 @@ function ConversationRow({
       >
         {unread ? <View style={styles.unreadRail} /> : null}
         <View style={styles.avatarWrap}>
-          {unread ? (
-            <Animated.View pointerEvents="none" style={[styles.avatarPulse, pulseStyle]} />
-          ) : null}
-          <LinearGradient
-            colors={unread ? ['#0B2A43', '#0E4A5C'] : ['#123A5C', '#0B2A43']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.avatar, unread && styles.avatarUnread]}
-          >
+          <Animated.View pointerEvents="none" style={[styles.avatarPulse, pulseStyle]} />
+          <View style={styles.avatar}>
             <Text style={styles.avatarText}>{messagingInitials(name)}</Text>
-          </LinearGradient>
+          </View>
         </View>
         <View style={styles.rowBody}>
           <View style={styles.rowTop}>
@@ -167,13 +163,16 @@ function ConversationRow({
                 accessibilityRole="button"
                 accessibilityLabel={copy.deleteChat}
               >
-                <Ionicons name="trash-outline" size={16} color={colors.error} />
+                <Ionicons name="trash" size={13} color={colors.white} />
               </Pressable>
             ) : null}
           </View>
-          <Text style={styles.orgMeta} numberOfLines={1}>
-            {copy.organization}
-          </Text>
+          <View style={styles.orgRow}>
+            <View style={styles.orgDot} />
+            <Text style={styles.orgMeta} numberOfLines={1}>
+              {copy.organization}
+            </Text>
+          </View>
           {preview || unread ? (
             <View style={styles.rowBottom}>
               <Text style={[styles.preview, unread && styles.previewUnread]} numberOfLines={2}>
@@ -421,12 +420,14 @@ export function InboxView({
 const styles = StyleSheet.create({
   rowDelete: {
     marginLeft: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.errorLight,
+    backgroundColor: colors.error,
+    borderWidth: 1,
+    borderColor: '#8F1A12',
   },
   deleteBackdrop: {
     flex: 1,
@@ -654,15 +655,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm + 2,
     paddingHorizontal: spacing.md + 2,
     paddingVertical: spacing.md,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(11, 42, 67, 0.10)',
-    overflow: 'hidden',
-    ...shadows.sm,
-    shadowOpacity: 0.05,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: '#E6EBEF',
   },
   rowUnread: {
     backgroundColor: 'rgba(255,255,255,0.97)',
@@ -690,24 +686,22 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 48,
     height: 48,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 210, 90, 0.35)',
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: colors.yellow,
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  avatarUnread: {
-    borderColor: 'rgba(255, 210, 90, 0.45)',
   },
   avatarText: {
-    fontFamily: typography.fonts.semibold,
-    fontSize: 15,
+    fontFamily: typography.fonts.displaySemibold,
+    fontSize: 14,
+    letterSpacing: 0.4,
     color: colors.white,
   },
   rowBody: {
@@ -739,12 +733,23 @@ const styles = StyleSheet.create({
   timeUnread: {
     color: colors.tealStrong,
   },
+  orgRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  orgDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.yellow,
+  },
   orgMeta: {
+    flex: 1,
     fontFamily: typography.fonts.medium,
-    fontSize: 11,
-    letterSpacing: 0.2,
-    textTransform: 'uppercase',
-    color: 'rgba(11, 42, 67, 0.42)',
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textSecondary,
   },
   rowBottom: {
     flexDirection: 'row',

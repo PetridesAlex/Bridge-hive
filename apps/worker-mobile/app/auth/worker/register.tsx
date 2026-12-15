@@ -9,6 +9,7 @@ import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { getWorkerRoleOptions } from '@/constants/workerRoleOptions';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import { useTranslation } from '@/i18n/locale-provider';
+import { navigateBack } from '@/lib/navigation';
 import { setPendingConfirmEmail } from '@/lib/pending-confirm-email';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -20,11 +21,7 @@ const STEP_COPY_KEYS = {
 } as const;
 
 function goBackSafely() {
-  if (router.canGoBack()) {
-    router.back();
-    return;
-  }
-  router.replace('/auth/worker');
+  navigateBack('/auth/worker');
 }
 
 export default function WorkerRegisterScreen() {

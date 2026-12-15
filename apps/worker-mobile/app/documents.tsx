@@ -32,6 +32,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { colors, radii, shadows, spacing, typography } from '@/constants/theme';
 import { useCredentials } from '@/hooks/useCredentials';
+import { navigateBack } from '@/lib/navigation';
 import { usePayouts } from '@/hooks/usePayouts';
 import {
   buildCredentialChecklist,
@@ -267,11 +268,7 @@ export default function DocumentsScreen() {
       router.replace('/auth/worker/pending');
       return;
     }
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace('/(tabs)/profile');
+    navigateBack('/(tabs)/profile');
   };
 
   const handlePick = useCallback(

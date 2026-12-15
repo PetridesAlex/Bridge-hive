@@ -395,21 +395,10 @@ export function AppMenuDrawer({ visible, onClose, firstName, roleLabel }: Props)
   };
 
   const go = (href: string) => {
-    const navigate = () => {
-      onClose();
-      router.push(href as never);
-    };
-    if (reduced) {
-      navigate();
-      return;
-    }
-    progress.value = withTiming(
-      0,
-      { duration: 200, easing: Easing.in(Easing.cubic) },
-      (finished) => {
-        if (finished) runOnJS(navigate)();
-      },
-    );
+    // Open the destination immediately. Waiting for the drawer to finish
+    // sliding away reveals the previous page before the next one is ready.
+    onClose();
+    router.push(href as never);
   };
 
   const performSignOut = async () => {

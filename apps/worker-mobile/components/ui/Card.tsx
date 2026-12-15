@@ -65,8 +65,8 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   subtle: {
     backgroundColor: colors.surfaceSubdued,
@@ -82,8 +82,8 @@ const styles = StyleSheet.create({
   },
   emphasis: {
     borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.card,
   },
   padded: {
@@ -93,8 +93,8 @@ const styles = StyleSheet.create({
   group: {
     backgroundColor: colors.card,
     borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     overflow: 'hidden',
   },
   separator: {

@@ -253,19 +253,43 @@ export default function NotificationsScreen() {
             if (row.type === 'billing') {
               const alert = row.alert;
               const danger = alert.tone === 'danger';
+              const cta =
+                alert.href === '/invoices'
+                  ? t('notifications.viewInvoices')
+                  : t('notifications.viewInvoice');
+              if (!danger) {
+                return (
+                  <Pressable
+                    onPress={() => router.push(alert.href as never)}
+                    style={styles.billingNotice}
+                    accessibilityRole="button"
+                    accessibilityLabel={alert.title}
+                  >
+                    <View style={styles.noticeRail} />
+                    <View style={styles.noticeIcon}>
+                      <Ionicons name="time" size={16} color={colors.honeyStrong} />
+                    </View>
+                    <View style={styles.body}>
+                      <Text style={[styles.title, styles.titleUnread, styles.noticeTitle]}>
+                        {alert.title}
+                      </Text>
+                      <Text style={styles.noticeBody} numberOfLines={2}>
+                        {alert.body}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={colors.honeyStrong} />
+                  </Pressable>
+                );
+              }
               return (
                 <Pressable
                   onPress={() => router.push(alert.href as never)}
-                  style={[styles.billingCard, danger && styles.billingCardDanger]}
+                  style={[styles.billingCard, styles.billingCardDanger]}
                   accessibilityRole="button"
                   accessibilityLabel={alert.title}
                 >
                   <LinearGradient
-                    colors={
-                      danger
-                        ? [colors.error, '#B02A37']
-                        : [colors.honeyStrong, '#C47A12']
-                    }
+                    colors={[colors.error, '#B02A37']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.billingIcon}
@@ -273,29 +297,16 @@ export default function NotificationsScreen() {
                     <Ionicons name="receipt" size={18} color={colors.white} />
                   </LinearGradient>
                   <View style={styles.body}>
-                    <Text
-                      style={[
-                        styles.billingEyebrow,
-                        danger && { color: colors.error },
-                      ]}
-                    >
-                      {danger ? t('invoices.pastDue') : t('notifications.money')}
+                    <Text style={[styles.billingEyebrow, { color: colors.error }]}>
+                      {t('invoices.pastDue')}
                     </Text>
                     <Text style={[styles.title, styles.titleUnread]}>{alert.title}</Text>
                     <Text style={styles.text} numberOfLines={3}>
                       {alert.body}
                     </Text>
-                    <Text style={styles.billingCta}>
-                      {alert.href === '/invoices'
-                        ? t('notifications.viewInvoices')
-                        : t('notifications.viewInvoice')}
-                    </Text>
+                    <Text style={styles.billingCta}>{cta}</Text>
                   </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={16}
-                    color={danger ? colors.error : colors.honeyStrong}
-                  />
+                  <Ionicons name="chevron-forward" size={16} color={colors.error} />
                 </Pressable>
               );
             }
@@ -347,19 +358,72 @@ const styles = StyleSheet.create({
     color: colors.tealStrong,
   },
   billingCard: {
-    backgroundColor: colors.yellowLight,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    borderWidth: 1.5,
-    borderColor: 'rgba(212, 148, 36, 0.35)',
+    backgroundColor: colors.yellow,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: colors.honeyStrong,
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: 12,
     alignItems: 'center',
-    minHeight: 88,
+  },
+  billingNotice: {
+    backgroundColor: colors.white,
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingRight: 14,
+    paddingLeft: 16,
+    borderWidth: 1,
+    borderColor: '#E7D7A4',
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  noticeRail: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+    backgroundColor: colors.honeyStrong,
+  },
+  noticeIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFF6DE',
+  },
+  noticeTitle: {
+    color: colors.navy,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  noticeBody: {
+    fontFamily: typography.fonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
   },
   billingCardDanger: {
     backgroundColor: colors.errorLight,
     borderColor: 'rgba(220, 53, 69, 0.35)',
+    borderWidth: 1.5,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    minHeight: 88,
+  },
+  billingTitle: {
+    color: colors.navy,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  billingText: {
+    color: colors.navy,
+    opacity: 0.78,
   },
   billingIcon: {
     width: 40,

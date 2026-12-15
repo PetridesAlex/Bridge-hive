@@ -28,6 +28,7 @@ import { AppScreen } from '@/components/ui/AppScreen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { colors, shadows, spacing, typography } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { navigateBack } from '@/lib/navigation';
 import { useTranslation } from '@/i18n/locale-provider';
 import {
   createDeletionClientRequestId,
@@ -157,11 +158,7 @@ function SoftButton({
 }
 
 function leaveDeleteAccount() {
-  if (router.canGoBack()) {
-    router.back();
-    return;
-  }
-  router.replace('/(tabs)/profile');
+  navigateBack('/(tabs)/profile');
 }
 
 export default function DeleteAccountScreen() {

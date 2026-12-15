@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { colors, radii, shadows, spacing, typography } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
-export type BannerVariant = 'info' | 'success' | 'warning' | 'danger';
+export type BannerVariant = 'info' | 'success' | 'warning' | 'danger' | 'sandbox';
 
 type Props = {
   title: string;
@@ -65,6 +65,14 @@ const VARIANT: Record<
     icon: 'alert-circle',
     iconBg: ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.12)'],
   },
+  sandbox: {
+    bg: colors.navy,
+    border: colors.yellow,
+    fg: colors.white,
+    body: 'rgba(255, 255, 255, 0.78)',
+    icon: 'flask',
+    iconBg: [colors.yellow, colors.yellow],
+  },
 };
 
 export function Banner({
@@ -81,6 +89,7 @@ export function Banner({
   const palette = VARIANT[variant];
   const reduced = useReducedMotion();
   const isSuccess = variant === 'success';
+  const isSandbox = variant === 'sandbox';
 
   return (
     <Animated.View
@@ -92,10 +101,12 @@ export function Banner({
           borderColor: palette.border,
         },
         isSuccess && styles.bannerSuccess,
+        isSandbox && styles.bannerSandbox,
         style,
       ]}
       accessibilityRole="alert"
     >
+      {isSandbox ? <View style={styles.sandboxRail} /> : null}
       {isSuccess ? (
         <LinearGradient
           pointerEvents="none"
@@ -112,10 +123,16 @@ export function Banner({
           end={{ x: 1, y: 1 }}
           style={styles.iconWrap}
         >
-          <Ionicons name={icon ?? palette.icon} size={16} color={colors.white} />
+          <Ionicons
+            name={icon ?? palette.icon}
+            size={16}
+            color={isSandbox ? colors.navy : colors.white}
+          />
         </LinearGradient>
         <View style={styles.copy}>
-          <Text style={[styles.title, { color: palette.fg }]}>{title}</Text>
+          <Text style={[styles.title, isSandbox && styles.sandboxTitle, { color: palette.fg }]}>
+            {title}
+          </Text>
           {body ? (
             <Text style={[styles.body, { color: palette.body }]}>{body}</Text>
           ) : null}
@@ -151,6 +168,24 @@ const styles = StyleSheet.create({
   bannerSuccess: {
     ...shadows.md,
     borderWidth: 1,
+  },
+  bannerSandbox: {
+    borderWidth: 1,
+    paddingLeft: 16,
+  },
+  sandboxRail: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+    backgroundColor: colors.yellow,
+  },
+  sandboxTitle: {
+    fontFamily: typography.fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 1.1,
   },
   row: {
     flexDirection: 'row',

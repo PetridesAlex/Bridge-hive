@@ -33,6 +33,7 @@ import { Platform } from 'react-native';
 
 import { i18n } from '@/i18n';
 import { clearAvatarUrlCache } from '@/lib/avatar';
+import { syncGuideSessionUser } from '@/lib/guide/session';
 import { homeRouteForWorker } from '@/lib/home-route';
 import { deactivateCurrentPushDevice } from '@/lib/push/client';
 import { createSessionFromUrl, signInWithGoogleOAuth } from '@/lib/oauth';
@@ -382,6 +383,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [hydrate]);
 
   useEffect(() => {
+    syncGuideSessionUser(session?.user?.id ?? null);
+  }, [session?.user?.id]);
+
+  useEffect(() => {
     let mounted = true;
 
     void (async () => {
@@ -694,6 +699,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [session, hydrate]);
 
   const signOut = useCallback(async () => {
+    syncGuideSessionUser(null);
     try {
       await deactivateCurrentPushDevice();
     } catch {

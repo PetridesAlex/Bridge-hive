@@ -1,5 +1,6 @@
 import {
   canDeleteMessage,
+  canEditMessage,
   canReactToMessage,
   clampMessageDraft,
   composerSendsOnEnter,
@@ -43,6 +44,7 @@ import Animated, {
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -74,6 +76,10 @@ type Copy = {
   react: string;
   reactionPickerTitle: string;
   clearReaction: string;
+  editMessage: string;
+  editingMessage: string;
+  edited: string;
+  cancelEdit: string;
   deleteMessage: string;
   deleteMessageTitle: string;
   deleteMessageBody: string;
@@ -118,6 +124,9 @@ type Props = {
   deletesEnabled: boolean;
   onDeleteMessage: (message: LocalMessagingMessage) => Promise<DeleteResult>;
   onDeleteChat: () => Promise<DeleteResult>;
+  editing: boolean;
+  onBeginEdit: (message: LocalMessagingMessage) => void;
+  onCancelEdit: () => void;
 };
 
 export function ThreadView({
@@ -144,6 +153,9 @@ export function ThreadView({
   deletesEnabled,
   onDeleteMessage,
   onDeleteChat,
+  editing,
+  onBeginEdit,
+  onCancelEdit,
 }: Props) {
   const insets = useSafeAreaInsets();
   const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirm | null>(null);
@@ -169,6 +181,7 @@ export function ThreadView({
   const readyProgress = useSharedValue(0);
   const sendPress = useSharedValue(1);
   const emojiPress = useSharedValue(1);
+  const headerPulse = useSharedValue(0);
 
   useEffect(() => {
     focusProgress.value = withTiming(composerFocused ? 1 : 0, {
@@ -182,6 +195,23 @@ export function ThreadView({
       ? withTiming(canSend ? 1 : 0, { duration: 0 })
       : withSpring(canSend ? 1 : 0, { damping: 18, stiffness: 240, mass: 0.7 });
   }, [canSend, readyProgress, reducedMotion]);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      headerPulse.value = 0;
+      return;
+    }
+    headerPulse.value = withRepeat(
+      withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+  }, [headerPulse, reducedMotion]);
+
+  const avatarRingStyle = useAnimatedStyle(() => ({
+    opacity: reducedMotion ? 0 : 0.35 + headerPulse.value * 0.5,
+    transform: [{ scale: reducedMotion ? 1 : 1 + headerPulse.value * 0.08 }],
+  }));
 
   const composerShellStyle = useAnimatedStyle(() => ({
     borderColor: interpolateColor(
@@ -242,9 +272,18 @@ export function ThreadView({
   const openReactFor = (message: LocalMessagingMessage) => {
     const canReact = reactionsEnabled && canReactToMessage(message);
     const canDelete = deletesEnabled && canDeleteMessage(message, currentUserId);
-    if (!canReact && !canDelete) return;
+    const canEdit = canEditMessage(message, currentUserId);
+    if (!canReact && !canDelete && !canEdit) return;
     setReactTarget(message);
   };
+
+  useEffect(() => {
+    if (!editing) return;
+    const next = { start: draft.length, end: draft.length };
+    setSelection(next);
+    selectionRef.current = next;
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [editing]);
 
   const closeDeleteConfirm = () => {
     if (deleteBusy) return;
@@ -282,27 +321,34 @@ export function ThreadView({
           size={20}
           backgroundColor={colors.surfaceSubdued}
         />
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{messagingInitials(name)}</Text>
+        <View style={styles.avatarWrap}>
+          <Animated.View pointerEvents="none" style={[styles.avatarRing, avatarRingStyle]} />
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{messagingInitials(name)}</Text>
+          </View>
         </View>
         <View style={styles.headerText}>
           <Text style={styles.title} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {copy.conversationSubtitle}
-          </Text>
+          <View style={styles.subtitleRow}>
+            <View style={styles.liveDot} />
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {copy.conversationSubtitle}
+            </Text>
+          </View>
         </View>
         {deletesEnabled ? (
           <IconButton
-            icon="trash-outline"
+            icon="trash"
             accessibilityLabel={copy.deleteChat}
             onPress={() => {
               setDeleteError(null);
               setDeleteConfirm({ kind: 'chat' });
             }}
             size={18}
-            backgroundColor={colors.errorLight}
+            color={colors.white}
+            backgroundColor={colors.error}
           />
         ) : null}
       </View>
@@ -392,30 +438,17 @@ export function ThreadView({
               const isDeleted = Boolean(item.deletedAt);
               const canReact = reactionsEnabled && canReactToMessage(item);
               const canDelete = deletesEnabled && canDeleteMessage(item, currentUserId);
+              const canEdit = canEditMessage(item, currentUserId);
               return (
                 <View>
                   {day ? <Text style={styles.day}>{day}</Text> : null}
                   <View style={[styles.bubbleRow, mine ? styles.mine : styles.theirs]}>
-                    {canDelete ? (
-                      <Pressable
-                        onPress={() => {
-                          setDeleteError(null);
-                          setDeleteConfirm({ kind: 'message', message: item });
-                        }}
-                        style={[styles.reactBtn, styles.deleteMsgBtn]}
-                        accessibilityRole="button"
-                        accessibilityLabel={copy.deleteMessage}
-                        hitSlop={8}
-                      >
-                        <Ionicons name="trash-outline" size={16} color={colors.error} />
-                      </Pressable>
-                    ) : null}
                     <Pressable
                       onLongPress={() => openReactFor(item)}
                       delayLongPress={280}
                       accessibilityRole="button"
-                      accessibilityLabel={canReact ? copy.react : undefined}
-                      disabled={!canReact && !canDelete}
+                      accessibilityLabel={canEdit || canDelete ? copy.editMessage : copy.react}
+                      disabled={!canReact && !canDelete && !canEdit}
                       style={[
                         styles.bubble,
                         mine ? styles.bubbleMine : styles.bubbleTheirs,
@@ -452,6 +485,9 @@ export function ThreadView({
                         <Text style={[styles.metaText, mine && styles.metaMine]}>
                           {messagingClockLabel(item.createdAt, locale)}
                         </Text>
+                        {item.editedAt && !isDeleted ? (
+                          <Text style={[styles.metaText, mine && styles.metaMine]}>{copy.edited}</Text>
+                        ) : null}
                         {mine && item.localStatus === 'pending' ? (
                           <Text style={[styles.metaText, styles.metaMine]}>{copy.pending}</Text>
                         ) : null}
@@ -517,6 +553,22 @@ export function ThreadView({
         </View>
       )}
       <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        {editing ? (
+          <View style={styles.editBar}>
+            <View style={styles.editMark} />
+            <Text style={styles.editTitle} numberOfLines={1}>
+              {copy.editingMessage}
+            </Text>
+            <Pressable
+              onPress={onCancelEdit}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={copy.cancelEdit}
+            >
+              <Ionicons name="close" size={18} color={colors.navy} />
+            </Pressable>
+          </View>
+        ) : null}
         <Animated.View
           style={[
             styles.composerShell,
@@ -613,7 +665,7 @@ export function ThreadView({
                 <ActivityIndicator color={colors.white} size="small" />
               ) : (
                 <Ionicons
-                  name="arrow-up"
+                  name={editing ? 'checkmark' : 'arrow-up'}
                   size={18}
                   color={canSend ? colors.white : colors.textMuted}
                 />
@@ -666,6 +718,7 @@ export function ThreadView({
             style={[styles.reactionBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
             onPress={(e) => e.stopPropagation()}
           >
+            <View style={styles.menuHandle} />
             {reactionsEnabled && reactTarget && canReactToMessage(reactTarget) ? (
               <Text style={styles.sheetTitle}>{copy.reactionPickerTitle}</Text>
             ) : null}
@@ -700,21 +753,45 @@ export function ThreadView({
               })}
             </View>
             ) : null}
-            {deletesEnabled && reactTarget && canDeleteMessage(reactTarget, currentUserId) ? (
-              <Pressable
-                onPress={() => {
-                  const target = reactTarget;
-                  setReactTarget(null);
-                  setDeleteError(null);
-                  setDeleteConfirm({ kind: 'message', message: target });
-                }}
-                style={styles.sheetDelete}
-                accessibilityRole="button"
-                accessibilityLabel={copy.deleteMessage}
-              >
-                <Ionicons name="trash-outline" size={18} color={colors.error} />
-                <Text style={styles.sheetDeleteText}>{copy.deleteMessage}</Text>
-              </Pressable>
+            {(reactTarget && canEditMessage(reactTarget, currentUserId)) ||
+            (deletesEnabled && reactTarget && canDeleteMessage(reactTarget, currentUserId)) ? (
+            <View style={styles.actionList}>
+              {reactTarget && canEditMessage(reactTarget, currentUserId) ? (
+                <Pressable
+                  onPress={() => {
+                    const target = reactTarget;
+                    setReactTarget(null);
+                    onBeginEdit(target);
+                  }}
+                  style={styles.actionRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={copy.editMessage}
+                >
+                  <View style={styles.actionIcon}>
+                    <Ionicons name="create-outline" size={16} color={colors.navy} />
+                  </View>
+                  <Text style={styles.actionText}>{copy.editMessage}</Text>
+                </Pressable>
+              ) : null}
+              {deletesEnabled && reactTarget && canDeleteMessage(reactTarget, currentUserId) ? (
+                <Pressable
+                  onPress={() => {
+                    const target = reactTarget;
+                    setReactTarget(null);
+                    setDeleteError(null);
+                    setDeleteConfirm({ kind: 'message', message: target });
+                  }}
+                  style={[styles.actionRow, styles.actionRowDanger]}
+                  accessibilityRole="button"
+                  accessibilityLabel={copy.deleteMessage}
+                >
+                  <View style={[styles.actionIcon, styles.actionIconDanger]}>
+                    <Ionicons name="trash-outline" size={16} color={colors.error} />
+                  </View>
+                  <Text style={styles.actionDanger}>{copy.deleteMessage}</Text>
+                </Pressable>
+              ) : null}
+            </View>
             ) : null}
           </Pressable>
         </Pressable>
@@ -771,41 +848,67 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 12,
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.white,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
-    ...shadows.sm,
+  },
+  avatarWrap: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarRing: {
+    position: 'absolute',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: colors.yellow,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     fontFamily: typography.fonts.displaySemibold,
-    fontSize: 15,
+    fontSize: 14,
     color: colors.white,
+    letterSpacing: 0.4,
   },
-  headerText: { flex: 1, minWidth: 0, gap: 2 },
+  headerText: { flex: 1, minWidth: 0, gap: 3 },
   title: {
     fontFamily: typography.fonts.displaySemibold,
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: 17,
+    lineHeight: 22,
     letterSpacing: -0.3,
     color: colors.navy,
   },
+  subtitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.yellow,
+  },
   subtitle: {
+    flex: 1,
     fontFamily: typography.fonts.medium,
-    fontSize: 13,
-    lineHeight: 17,
-    color: colors.tealStrong,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textSecondary,
   },
   privacy: {
     flexDirection: 'row',
@@ -920,21 +1023,77 @@ const styles = StyleSheet.create({
   },
   reactBtnMine: {},
   reactBtnTheirs: {},
-  deleteMsgBtn: { backgroundColor: colors.errorLight, borderColor: 'transparent' },
-  bubbleDeleted: { opacity: 0.8 },
-  bodyDeleted: { fontStyle: 'italic', opacity: 0.85 },
-  sheetDelete: {
+  editBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 48,
-    marginTop: spacing.sm,
+    gap: 10,
+    marginBottom: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: '#E6EBEF',
   },
-  sheetDeleteText: {
+  editMark: {
+    width: 3,
+    height: 18,
+    borderRadius: 2,
+    backgroundColor: colors.yellow,
+  },
+  editTitle: {
+    flex: 1,
     fontFamily: typography.fonts.semibold,
-    fontSize: 15,
+    fontSize: 14,
+    color: colors.navy,
+  },
+  menuHandle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#E6EBEF',
+    marginBottom: 14,
+  },
+  actionList: {
+    gap: 8,
+    marginTop: 4,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#F5F7F8',
+  },
+  actionRowDanger: {
+    backgroundColor: colors.errorLight,
+  },
+  actionIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+  },
+  actionIconDanger: {
+    backgroundColor: colors.white,
+  },
+  actionText: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 16,
+    color: colors.navy,
+  },
+  actionDanger: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 16,
     color: colors.error,
   },
+  bubbleDeleted: { opacity: 0.8 },
+  bodyDeleted: { fontStyle: 'italic', opacity: 0.85 },
   confirmBackdrop: {
     flex: 1,
     alignItems: 'center',

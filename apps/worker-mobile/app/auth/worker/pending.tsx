@@ -777,6 +777,12 @@ export default function WorkerAccountSetupScreen() {
           <ReviewAction busy={submitting} onPress={() => void onSubmitPackage()} />
         ) : null}
         <SetupAction
+          label={t('guide.entryMore')}
+          icon="chatbubble-ellipses-outline"
+          tone="teal"
+          onPress={() => router.push('/guide')}
+        />
+        <SetupAction
           label={t('auth.viewNotifications')}
           icon="notifications-outline"
           tone="navy"

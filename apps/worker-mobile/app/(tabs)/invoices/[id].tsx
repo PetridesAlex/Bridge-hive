@@ -53,6 +53,7 @@ import {
 import { colors, shadows, spacing, typography } from '@/constants/theme';
 import { useInvoice } from '@/hooks/useInvoice';
 import { isAppReviewDemoInvoiceId } from '@/lib/app-review-demo';
+import { navigateBack } from '@/lib/navigation';
 import {
   startWorkerInvoiceCheckout,
   startWorkerInvoicePaymentSheet,
@@ -386,7 +387,7 @@ export default function InvoiceDetailScreen() {
   if (uiState === 'auth_loading' || uiState === 'invoice_loading') {
     return (
       <AppScreen edges={['top']} contentKind="detail">
-        <ScreenHeader title="Invoice details" showBack onBack={() => router.back()} />
+        <ScreenHeader title="Invoice details" showBack onBack={() => navigateBack('/(tabs)/invoices')} />
         <ActivityIndicator color={colors.navy} style={{ marginTop: spacing.xl }} />
       </AppScreen>
     );
@@ -395,7 +396,7 @@ export default function InvoiceDetailScreen() {
   if (uiState === 'sign_in_required') {
     return (
       <AppScreen edges={['top']} contentKind="detail">
-        <ScreenHeader title="Invoice details" showBack onBack={() => router.back()} />
+        <ScreenHeader title="Invoice details" showBack onBack={() => navigateBack('/(tabs)/invoices')} />
         <EmptyState
           title="Sign in again"
           description="Your session is not available on this page. Sign in to view your invoice and payment status."
@@ -409,7 +410,7 @@ export default function InvoiceDetailScreen() {
   if (uiState === 'query_error' || uiState === 'offline') {
     return (
       <AppScreen edges={['top']} contentKind="detail">
-        <ScreenHeader title="Invoice details" showBack onBack={() => router.back()} />
+        <ScreenHeader title="Invoice details" showBack onBack={() => navigateBack('/(tabs)/invoices')} />
         <EmptyState
           title="Could not load invoice"
           description={error ?? 'Check your connection and try again.'}
@@ -427,7 +428,7 @@ export default function InvoiceDetailScreen() {
   ) {
     return (
       <AppScreen edges={['top']} contentKind="detail">
-        <ScreenHeader title="Invoice details" showBack onBack={() => router.back()} />
+        <ScreenHeader title="Invoice details" showBack onBack={() => navigateBack('/(tabs)/invoices')} />
         <EmptyState
           title="Invoice not found"
           description="This invoice is unavailable."
@@ -458,6 +459,11 @@ export default function InvoiceDetailScreen() {
     status !== 'paid';
   const payLabel = `Pay ${formatMoney(invoice.commission_amount_minor, invoice.currency)}`;
   const grossLabel = formatMoney(invoice.gross_amount_minor, invoice.currency);
+  const rateBps = invoice.commission_rate_bps;
+  const rateLabel =
+    typeof rateBps === 'number'
+      ? `${(rateBps / 100).toFixed(rateBps % 100 === 0 ? 0 : 2)}%`
+      : '—';
   const commissionContext = `Percentage of ${grossLabel} approved gross pay`;
   const shiftTitle = shift?.title?.trim() ?? '';
   const showShiftTitle = shiftTitle.length > 0 && shiftTitle.toLowerCase() !== 'shift';
@@ -506,7 +512,7 @@ export default function InvoiceDetailScreen() {
         title="Invoice details"
         subtitle={invoice.invoice_number}
         showBack
-        onBack={() => router.back()}
+        onBack={() => navigateBack('/(tabs)/invoices')}
         titleSize="detail"
       />
 
@@ -531,7 +537,7 @@ export default function InvoiceDetailScreen() {
         ) : null}
         {isSandboxInvoice && !demoInvoice ? (
           <Banner
-            variant="warning"
+            variant="sandbox"
             title="TEST PAYMENT — SANDBOX ONLY"
             body="This invoice is isolated from live billing. Paying it never settles a real commission invoice, clears real debt, or changes marketplace standing."
           />
@@ -562,6 +568,7 @@ export default function InvoiceDetailScreen() {
           statusTone={toneForStatus(status)}
           statusIcon={iconForStatus(status)}
           pulse={status === 'open' || status === 'payment_processing'}
+          intense={status === 'payment_processing'}
           context={commissionContext}
           stateLine={invoiceStateLine(status, invoice.due_at, invoice.paid_at)}
         />
@@ -589,7 +596,7 @@ export default function InvoiceDetailScreen() {
           <SectionCardHeader icon="calculator-outline" eyebrow="Calculation" />
           <View style={styles.calcPad}>
             <KeyValueRow label="Approved gross pay" value={grossLabel} />
-            <KeyValueRow label="Commission rate" value="%" />
+            <KeyValueRow label="Commission rate" value={rateLabel} />
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>You pay Bridge Hive</Text>

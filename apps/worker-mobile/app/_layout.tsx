@@ -132,6 +132,7 @@ export default function RootLayout() {
                   <Stack.Screen name="payout-setup" />
                   <Stack.Screen name="delete-account" />
                   <Stack.Screen name="privacy-policy" />
+                  <Stack.Screen name="guide" />
                 </Stack>
                 <DevProvenanceBadge />
               </UnverifiedRouteGuard>

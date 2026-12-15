@@ -95,7 +95,7 @@ describe('Auth journey source contracts', () => {
     expect(register).toMatch(/\/auth\/worker\/check-email/);
     expect(register).toMatch(/\/auth\/worker\/pending/);
     expect(register).toMatch(/AuthField/);
-    expect(register).toMatch(/canGoBack/);
+    expect(register).toMatch(/navigateBack\('\/auth\/worker'\)/);
     expect(roles).toMatch(/registered_nurse/);
     expect(roles).toMatch(/ward_assistant/);
     expect(roles).toMatch(/physiotherapist/);
@@ -119,8 +119,7 @@ describe('Auth journey source contracts', () => {
 
   it('uses a safe back fallback in AuthShell', () => {
     const shell = read('components/auth/AuthShell.tsx');
-    expect(shell).toMatch(/canGoBack/);
-    expect(shell).toMatch(/\/auth\/worker/);
+    expect(shell).toMatch(/navigateBack\('\/auth\/worker'\)/);
     expect(shell).toMatch(/navyBand|LinearGradient/);
   });
 

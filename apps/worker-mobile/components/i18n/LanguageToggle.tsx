@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 import { useAppLocale } from '@/i18n/locale-provider';
 import type { AppLanguage } from '@/i18n/types';
 
@@ -13,22 +13,19 @@ type LanguageToggleProps = {
 const OPTIONS: {
   code: AppLanguage;
   flag: string;
-  label: string;
 }[] = [
-  { code: 'en', flag: '🇬🇧', label: 'EN' },
-  { code: 'el', flag: '🇬🇷', label: 'ΕΛ' },
+  { code: 'en', flag: '🇬🇧' },
+  { code: 'el', flag: '🇬🇷' },
 ];
 
-function Option({
+function FlagOption({
   flag,
-  label,
   selected,
   tone,
   onPress,
   accessibilityLabel,
 }: {
   flag: string;
-  label: string;
   selected: boolean;
   tone: 'light' | 'dark';
   onPress: () => void;
@@ -42,33 +39,22 @@ function Option({
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      hitSlop={6}
+      hitSlop={8}
       style={({ pressed }) => [
-        styles.option,
-        selected && (light ? styles.optionOnLight : styles.optionOnDark),
-        pressed && styles.optionPressed,
+        styles.flagButton,
+        selected && (light ? styles.flagOnLight : styles.flagOnDark),
+        !selected && styles.flagIdle,
+        pressed && styles.flagPressed,
       ]}
     >
-      <View style={[styles.flagDisc, light ? styles.flagDiscLight : styles.flagDiscDark]}>
-        <Text style={styles.flag} allowFontScaling={false}>
-          {flag}
-        </Text>
-      </View>
-      <Text
-        style={[
-          styles.optionLabel,
-          light ? styles.labelLight : styles.labelDark,
-          selected && (light ? styles.labelOnLight : styles.labelOnDark),
-        ]}
-        allowFontScaling={false}
-      >
-        {label}
+      <Text style={styles.flag} allowFontScaling={false}>
+        {flag}
       </Text>
     </Pressable>
   );
 }
 
-/** Premium language switcher with national flags for EN / Greek. */
+/** Flag-only language switch. Names stay in the accessibility label. */
 export function LanguageToggle({ tone = 'dark' }: LanguageToggleProps) {
   const { language, setLocale, t } = useAppLocale();
   const light = tone === 'light';
@@ -80,10 +66,9 @@ export function LanguageToggle({ tone = 'dark' }: LanguageToggleProps) {
       accessibilityLabel={t('common.selectLanguage')}
     >
       {OPTIONS.map((option) => (
-        <Option
+        <FlagOption
           key={option.code}
           flag={option.flag}
-          label={option.label}
           selected={language === option.code}
           tone={tone}
           onPress={() => {
@@ -102,76 +87,45 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    minHeight: 44,
-    padding: 4,
+    gap: 2,
+    padding: 3,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },
   rowLight: {
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(7, 26, 47, 0.35)',
+    borderColor: 'rgba(215, 238, 242, 0.14)',
   },
   rowDark: {
-    backgroundColor: 'rgba(11, 42, 67, 0.06)',
-    borderColor: 'rgba(11, 42, 67, 0.12)',
+    backgroundColor: 'rgba(11, 42, 67, 0.04)',
+    borderColor: 'rgba(11, 42, 67, 0.10)',
   },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    minHeight: 36,
-    paddingVertical: 4,
-    paddingLeft: 5,
-    paddingRight: 12,
-    borderRadius: 999,
-  },
-  optionOnLight: {
-    backgroundColor: colors.yellow,
-  },
-  optionOnDark: {
-    backgroundColor: colors.navy,
-  },
-  optionPressed: {
-    opacity: 0.88,
-  },
-  flagDisc: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+  flagButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
-  flagDiscLight: {
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderColor: 'rgba(255,255,255,0.28)',
+  flagOnLight: {
+    borderColor: colors.yellow,
+    backgroundColor: 'rgba(228, 179, 52, 0.14)',
   },
-  flagDiscDark: {
-    backgroundColor: colors.white,
-    borderColor: 'rgba(11, 42, 67, 0.12)',
+  flagOnDark: {
+    borderColor: colors.navy,
+    backgroundColor: 'rgba(11, 42, 67, 0.05)',
+  },
+  flagIdle: {
+    opacity: 0.62,
+  },
+  flagPressed: {
+    opacity: 0.72,
   },
   flag: {
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 20,
     textAlign: 'center',
-  },
-  optionLabel: {
-    fontFamily: typography.fonts.bold,
-    fontSize: 12,
-    letterSpacing: 0.8,
-  },
-  labelLight: {
-    color: 'rgba(247, 251, 253, 0.72)',
-  },
-  labelDark: {
-    color: colors.textSecondary,
-  },
-  labelOnLight: {
-    color: colors.navy,
-  },
-  labelOnDark: {
-    color: colors.white,
   },
 });

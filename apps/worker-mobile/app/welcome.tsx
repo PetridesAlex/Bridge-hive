@@ -6,9 +6,11 @@ import { StatusBar } from 'expo-status-bar';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
+  Extrapolation,
   FadeInDown,
   interpolate,
   interpolateColor,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -45,6 +47,166 @@ const TRUST_CUE_KEYS = [
   'welcome.trustCredentials',
   'welcome.trustPayments',
 ] as const;
+
+/** How close the touring highlight is to a feature row. 0 = fully lit. */
+function cueDistance(clock: number, index: number) {
+  'worklet';
+  const delta = Math.abs(clock - index);
+  return Math.min(delta, 3 - delta);
+}
+
+function cueActive(clock: number, index: number, armed: number) {
+  'worklet';
+  const dist = cueDistance(clock, index);
+  return (
+    armed * interpolate(dist, [0, 0.22, 0.95], [1, 1, 0], Extrapolation.CLAMP)
+  );
+}
+
+function Reveal({
+  progress,
+  from,
+  to,
+  slide = 16,
+  style,
+  children,
+}: {
+  progress: SharedValue<number>;
+  from: number;
+  to: number;
+  slide?: number;
+  style?: React.ComponentProps<typeof Animated.View>['style'];
+  children: React.ReactNode;
+}) {
+  const motion = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [from, to], [0, 1], Extrapolation.CLAMP),
+    transform: [
+      {
+        translateY: interpolate(progress.value, [from, to], [slide, 0], Extrapolation.CLAMP),
+      },
+    ],
+  }));
+
+  return <Animated.View style={[style, motion]}>{children}</Animated.View>;
+}
+
+function TrustCue({
+  index,
+  icon,
+  label,
+  greek,
+  padV,
+  iconBox,
+  labelSize,
+  labelLine,
+  intro,
+  spotlight,
+  armed,
+}: {
+  index: number;
+  icon: (typeof TRUST_CUE_ICONS)[number];
+  label: string;
+  greek: boolean;
+  padV: number;
+  iconBox: number;
+  labelSize: number;
+  labelLine: number;
+  intro: SharedValue<number>;
+  spotlight: SharedValue<number>;
+  armed: SharedValue<number>;
+}) {
+  const reduced = useReducedMotion();
+  const from = 0.46 + index * 0.12;
+  const to = from + 0.24;
+
+  const enterMotion = useAnimatedStyle(() => ({
+    opacity: interpolate(intro.value, [from, to], [0, 1], Extrapolation.CLAMP),
+    transform: [
+      {
+        translateX: interpolate(intro.value, [from, to], [22, 0], Extrapolation.CLAMP),
+      },
+      {
+        translateY: interpolate(intro.value, [from, to], [10, 0], Extrapolation.CLAMP),
+      },
+    ],
+  }));
+
+  const rowMotion = useAnimatedStyle(() => {
+    const active = cueActive(spotlight.value, index, armed.value);
+    return {
+      borderColor: interpolateColor(
+        active,
+        [0, 1],
+        ['rgba(20, 169, 181, 0.28)', 'rgba(228, 179, 52, 0.82)'],
+      ),
+      backgroundColor: interpolateColor(
+        active,
+        [0, 1],
+        ['rgba(20, 169, 181, 0.1)', 'rgba(228, 179, 52, 0.16)'],
+      ),
+      transform: [{ translateX: interpolate(active, [0, 1], [0, 5]) }],
+    };
+  });
+
+  const iconMotion = useAnimatedStyle(() => {
+    const active = cueActive(spotlight.value, index, armed.value);
+    return {
+      transform: [{ scale: interpolate(active, [0, 1], [1, 1.14]) }],
+      backgroundColor: interpolateColor(
+        active,
+        [0, 1],
+        ['rgba(228, 179, 52, 0.14)', 'rgba(228, 179, 52, 0.34)'],
+      ),
+      borderColor: interpolateColor(
+        active,
+        [0, 1],
+        ['rgba(228, 179, 52, 0.38)', 'rgba(228, 179, 52, 0.92)'],
+      ),
+    };
+  });
+
+  const sheenMotion = useAnimatedStyle(() => {
+    const dist = cueDistance(spotlight.value, index);
+    const glow = armed.value * interpolate(dist, [0, 0.28, 0.72, 1.15], [0, 0.9, 0.35, 0], Extrapolation.CLAMP);
+    return {
+      opacity: glow,
+      transform: [
+        { translateX: interpolate(dist, [0, 1.15], [240, -70], Extrapolation.CLAMP) },
+        { skewX: '-18deg' },
+      ],
+    };
+  });
+
+  return (
+    <Animated.View style={reduced ? undefined : enterMotion}>
+      <Animated.View
+        style={[styles.cueRow, { paddingVertical: padV }, reduced ? null : rowMotion]}
+      >
+        {reduced ? null : (
+          <Animated.View pointerEvents="none" style={[styles.cueSheen, sheenMotion]} />
+        )}
+        <Animated.View
+          style={[
+            styles.cueIcon,
+            { width: iconBox, height: iconBox },
+            reduced ? null : iconMotion,
+          ]}
+        >
+          <Ionicons name={icon} size={17} color={colors.yellow} />
+        </Animated.View>
+        <Text
+          style={[
+            styles.cueLabel,
+            greek && styles.cueLabelGreek,
+            { fontSize: labelSize, lineHeight: labelLine },
+          ]}
+        >
+          {label}
+        </Text>
+      </Animated.View>
+    </Animated.View>
+  );
+}
 
 function WelcomeAction({
   label,
@@ -244,7 +406,12 @@ export default function WelcomeScreen() {
   /** Scroll only when content genuinely overflows (very small phones / large text). */
   const overflowing = viewportHeight > 0 && contentHeight > viewportHeight + 1;
   const [checking, setChecking] = useState(true);
-  const enter = useSharedValue(reduced ? 1 : 0);
+  const intro = useSharedValue(reduced ? 1 : 0);
+  const spotlight = useSharedValue(0);
+  const cuesArmed = useSharedValue(0);
+  const headline = t('welcome.headline');
+  const headlineLines = headline.split('\n');
+  const headlineLabel = headline.replace(/\n/g, ' ');
 
   useEffect(() => {
     let alive = true;
@@ -264,24 +431,30 @@ export default function WelcomeScreen() {
 
   useEffect(() => {
     if (checking || reduced) {
-      if (!checking && reduced) enter.value = 1;
+      if (!checking && reduced) intro.value = 1;
       return;
     }
-    enter.value = withDelay(
+    intro.value = withDelay(
       40,
-      withTiming(1, { duration: 560, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: 1180, easing: Easing.out(Easing.cubic) }),
     );
-  }, [checking, enter, reduced]);
-
-  const heroMotion = useAnimatedStyle(() => ({
-    opacity: enter.value,
-    transform: [{ translateY: (1 - enter.value) * 16 }],
-  }));
-
-  const cuesMotion = useAnimatedStyle(() => ({
-    opacity: interpolate(enter.value, [0.35, 1], [0, 1]),
-    transform: [{ translateY: (1 - enter.value) * 10 }],
-  }));
+    cuesArmed.value = withDelay(
+      1080,
+      withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }),
+    );
+    // Tour the three feature rows so the list keeps a quiet pulse after entrance.
+    spotlight.value = withDelay(
+      1080,
+      withRepeat(
+        withSequence(
+          withTiming(3, { duration: 5700, easing: Easing.linear }),
+          withTiming(0, { duration: 0 }),
+        ),
+        -1,
+        false,
+      ),
+    );
+  }, [checking, cuesArmed, intro, reduced, spotlight]);
 
   if (!loading && session) {
     return <Redirect href={homeRoute as never} />;
@@ -337,68 +510,69 @@ export default function WelcomeScreen() {
           showsHorizontalScrollIndicator={false}
         >
           <View style={styles.heroSlot}>
-            <Animated.View style={[styles.hero, { gap: w.heroGap }, heroMotion]}>
-              <BridgeHiveMark size={w.mark} />
-              <Text
-                style={[
-                  styles.eyebrow,
-                  isGreek && styles.eyebrowGreek,
-                ]}
-              >
-                {t('welcome.eyebrow')}
-              </Text>
-              <Text
-                style={[
-                  styles.title,
-                  isGreek && styles.titleGreek,
-                  {
-                    fontSize: w.title.size,
-                    lineHeight: w.title.line,
-                    letterSpacing: isGreek ? 0 : w.title.tracking,
-                  },
-                ]}
-                accessibilityRole="header"
-              >
-                {t('welcome.headline')}
-              </Text>
-              <Text
-                style={[
-                  styles.subtitle,
-                  isGreek && styles.subtitleGreek,
-                  { fontSize: w.subtitle.size, lineHeight: w.subtitle.line },
-                ]}
-              >
-                {t('welcome.subtitle')}
-              </Text>
-              <Animated.View
-                style={[styles.cues, { gap: w.cueGap, marginTop: w.cuesTop }, cuesMotion]}
-              >
-                {trustCues.map((cue) => (
-                  <View
-                    key={cue.label}
-                    style={[styles.cueRow, { paddingVertical: w.cuePadV }]}
+            <View style={[styles.hero, { gap: w.heroGap }]}>
+              <Reveal progress={intro} from={0} to={0.22}>
+                <BridgeHiveMark size={w.mark} />
+              </Reveal>
+              <Reveal progress={intro} from={0.08} to={0.34}>
+                <Text style={[styles.eyebrow, isGreek && styles.eyebrowGreek]}>
+                  {t('welcome.eyebrow')}
+                </Text>
+              </Reveal>
+              <View accessibilityRole="header" accessibilityLabel={headlineLabel}>
+                {headlineLines.map((line, index) => (
+                  <Reveal
+                    key={`headline-${index}`}
+                    progress={intro}
+                    from={0.16 + index * 0.12}
+                    to={0.42 + index * 0.12}
                   >
-                    <View
-                      style={[
-                        styles.cueIcon,
-                        { width: w.cueIcon, height: w.cueIcon },
-                      ]}
-                    >
-                      <Ionicons name={cue.icon} size={17} color={colors.yellow} />
-                    </View>
                     <Text
                       style={[
-                        styles.cueLabel,
-                        isGreek && styles.cueLabelGreek,
-                        { fontSize: w.cueLabel.size, lineHeight: w.cueLabel.line },
+                        styles.title,
+                        isGreek && styles.titleGreek,
+                        {
+                          fontSize: w.title.size,
+                          lineHeight: w.title.line,
+                          letterSpacing: isGreek ? 0 : w.title.tracking,
+                        },
                       ]}
                     >
-                      {cue.label}
+                      {line}
                     </Text>
-                  </View>
+                  </Reveal>
                 ))}
-              </Animated.View>
-            </Animated.View>
+              </View>
+              <Reveal progress={intro} from={0.4} to={0.68}>
+                <Text
+                  style={[
+                    styles.subtitle,
+                    isGreek && styles.subtitleGreek,
+                    { fontSize: w.subtitle.size, lineHeight: w.subtitle.line },
+                  ]}
+                >
+                  {t('welcome.subtitle')}
+                </Text>
+              </Reveal>
+              <View style={[styles.cues, { gap: w.cueGap, marginTop: w.cuesTop }]}>
+                {trustCues.map((cue, index) => (
+                  <TrustCue
+                    key={TRUST_CUE_KEYS[index]}
+                    index={index}
+                    icon={cue.icon}
+                    label={cue.label}
+                    greek={isGreek}
+                    padV={w.cuePadV}
+                    iconBox={w.cueIcon}
+                    labelSize={w.cueLabel.size}
+                    labelLine={w.cueLabel.line}
+                    intro={intro}
+                    spotlight={spotlight}
+                    armed={cuesArmed}
+                  />
+                ))}
+              </View>
+            </View>
           </View>
 
           <View style={[styles.actions, { gap: w.actionGap, paddingTop: w.actionsTop }]}>
@@ -528,6 +702,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(20, 169, 181, 0.28)',
     backgroundColor: 'rgba(20, 169, 181, 0.1)',
+    overflow: 'hidden',
+  },
+  cueSheen: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 56,
+    backgroundColor: 'rgba(228, 179, 52, 0.22)',
   },
   cueIcon: {
     borderRadius: 11,

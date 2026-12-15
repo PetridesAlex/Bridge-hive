@@ -86,7 +86,7 @@ export default function MessagesInboxScreen() {
         loading={isAppReviewDemo ? false : loading}
         refreshing={refreshing}
         error={isAppReviewDemo ? null : error}
-        onBack={() => navigateBack('/(tabs)')}
+        onBack={() => navigateBack('/(tabs)/profile')}
         onRefresh={() => {
           setRefreshing(true);
           void load();

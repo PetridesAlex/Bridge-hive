@@ -30,6 +30,7 @@ import {
 import { useTranslation } from '@/i18n/locale-provider';
 
 import { useTabBarScrollInset } from '@/components/navigation/AnimatedTabBar';
+import { ShiftAcceptedPopup } from '@/components/shifts/ShiftAcceptedPopup';
 import { ShiftPriceBreakdown } from '@/components/shifts/ShiftPriceBreakdown';
 import { WorkplaceLocationCard } from '@/components/shifts/WorkplaceLocationCard';
 import { AppScreen } from '@/components/ui/AppScreen';
@@ -134,6 +135,10 @@ export default function ShiftDetailScreen() {
   const [actionSuccess, setActionSuccess] = useState<string>();
   const [messagingBusy, setMessagingBusy] = useState(false);
   const [successKind, setSuccessKind] = useState<'claim' | 'hours' | null>(null);
+  const [offerCalendar, setOfferCalendar] = useState(false);
+  const pendingCalendarRef = useRef<Parameters<typeof writeAcceptedShiftToCalendar>[0] | null>(
+    null,
+  );
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [hoursText, setHoursText] = useState('0');
@@ -142,10 +147,10 @@ export default function ShiftDetailScreen() {
   const demoShift = isAppReviewDemo || isAppReviewDemoShiftId(id);
   const refreshRequestId = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (options?: { silent?: boolean }) => {
     if (!id) return;
     const currentRequest = ++refreshRequestId.current;
-    setLoading(true);
+    if (!options?.silent) setLoading(true);
     setError(undefined);
 
     if (isAppReviewDemo || isAppReviewDemoShiftId(id)) {
@@ -232,6 +237,7 @@ export default function ShiftDetailScreen() {
     setActionError(undefined);
     setActionSuccess(undefined);
     setSuccessKind(null);
+    setOfferCalendar(false);
     const result = await claimShift(id);
     setClaiming(false);
     if (result.error) {
@@ -245,6 +251,7 @@ export default function ShiftDetailScreen() {
 
     const assignmentId = result.data?.id;
     let calendarNote = '';
+    let offerAdd = false;
     if (user?.id && assignmentId && shift) {
       const calInput = {
         workerId: user.id,
@@ -257,6 +264,7 @@ export default function ShiftDetailScreen() {
         locale: language,
         deepLink: shiftNotificationUrl(shift.shift_id),
       };
+      pendingCalendarRef.current = calInput;
       const written = await writeAcceptedShiftToCalendar(calInput);
       if (written.ok) {
         calendarNote = t('calendar.addedToast');
@@ -265,66 +273,48 @@ export default function ShiftDetailScreen() {
         const promptSeen = await getCalendarPromptSeen(user.id);
         if (!syncOn && !promptSeen) {
           await setCalendarPromptSeen(user.id);
-          Alert.alert(t('calendar.softPromptTitle'), t('calendar.softPromptBody'), [
-            { text: t('common.notNow'), style: 'cancel' },
-            {
-              text: t('calendar.enableSync'),
-              onPress: () => {
-                void (async () => {
-                  const permission = await requestCalendarPermission();
-                  if (permission !== 'granted') {
-                    Alert.alert(t('calendar.permissionDeniedTitle'), t('calendar.permissionDeniedBody'), [
-                      { text: t('common.ok') },
-                      {
-                        text: t('calendar.addManually'),
-                        onPress: () => {
-                          void addShiftToCalendarManually(calInput).then((manual) => {
-                            if (manual.ok) {
-                              setActionSuccess(t('calendar.addedToast'));
-                            }
-                          });
-                        },
-                      },
-                    ]);
-                    return;
-                  }
-                  await setCalendarSyncEnabled(user.id, true);
-                  const again = await writeAcceptedShiftToCalendar(calInput);
-                  if (again.ok) setActionSuccess(t('calendar.addedToast'));
-                })();
-              },
-            },
-          ]);
-        } else if (!syncOn) {
-          // Offer a non-blocking manual add when sync stays off.
-          Alert.alert(t('shifts.claimedTitle'), t('shifts.claimedBody'), [
-            { text: t('common.ok') },
-            {
-              text: t('calendar.addManually'),
-              onPress: () => {
-                void addShiftToCalendarManually(calInput).then((manual) => {
-                  if (manual.ok) setActionSuccess(t('calendar.addedToast'));
-                });
-              },
-            },
-          ]);
-          void refresh();
-          return;
         }
+        offerAdd = !syncOn && written.reason !== 'unsupported';
       }
+    } else {
+      pendingCalendarRef.current = null;
     }
+    setOfferCalendar(offerAdd);
 
     setActionSuccess(
       calendarNote
         ? `${t('shifts.claimedBody')} ${calendarNote}`
         : t('shifts.claimedBody'),
     );
-    if (!calendarNote) {
-      Alert.alert(t('shifts.claimedTitle'), t('shifts.claimedBody'));
-    } else {
-      Alert.alert(t('shifts.claimedTitle'), `${t('shifts.claimedBody')}\n${calendarNote}`);
-    }
-    void refresh();
+    void refresh({ silent: true });
+  };
+
+  const dismissClaimNotice = () => {
+    setActionSuccess(undefined);
+    setSuccessKind(null);
+    setOfferCalendar(false);
+  };
+
+  const onAddAcceptedShiftToCalendar = () => {
+    const calInput = pendingCalendarRef.current;
+    if (!calInput || !user?.id) return;
+    void (async () => {
+      const permission = await requestCalendarPermission();
+      if (permission === 'granted') {
+        await setCalendarSyncEnabled(user.id, true);
+        const again = await writeAcceptedShiftToCalendar(calInput);
+        if (again.ok) {
+          setOfferCalendar(false);
+          setActionSuccess(`${t('shifts.claimedBody')} ${t('calendar.addedToast')}`);
+          return;
+        }
+      }
+      const manual = await addShiftToCalendarManually(calInput);
+      if (manual.ok) {
+        setOfferCalendar(false);
+        setActionSuccess(`${t('shifts.claimedBody')} ${t('calendar.addedToast')}`);
+      }
+    })();
   };
 
   const onSubmitHours = async () => {
@@ -490,9 +480,43 @@ export default function ShiftDetailScreen() {
 
   return (
     <AppScreen scroll={false} edges={['top']} contentKind="detail">
-      <ScreenHeader title="Shift details" showBack backFallback="/(tabs)/shifts" titleSize="detail" />
+      <ScreenHeader
+        title="Shift details"
+        showBack
+        backFallback="/(tabs)/shifts"
+        titleSize="detail"
+        style={successKind === 'hours' && actionSuccess ? styles.headerWithNotice : undefined}
+      />
+
+      {successKind === 'hours' && actionSuccess ? (
+        <View style={styles.topNotice} accessibilityLiveRegion="polite">
+          <Banner
+            variant="success"
+            title={t('shifts.hoursSubmittedTitle')}
+            body={actionSuccess}
+            actionLabel="View My shifts"
+            onAction={() => router.push('/(tabs)/work')}
+          />
+        </View>
+      ) : null}
+
+      <ShiftAcceptedPopup
+        visible={successKind === 'claim' && Boolean(actionSuccess)}
+        title={t('shifts.claimedTitle')}
+        body={actionSuccess ?? ''}
+        scheduleLabel={t('tabs.myShifts')}
+        closeLabel={t('common.close')}
+        calendarLabel={offerCalendar ? t('calendar.addManually') : undefined}
+        onSchedule={() => {
+          dismissClaimNotice();
+          router.push('/(tabs)/work');
+        }}
+        onClose={dismissClaimNotice}
+        onCalendar={offerCalendar ? onAddAcceptedShiftToCalendar : undefined}
+      />
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={[styles.scroll, { paddingBottom: tabScrollInset }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -888,20 +912,6 @@ export default function ShiftDetailScreen() {
           />
         ) : null}
 
-        {actionSuccess ? (
-          <Banner
-            variant="success"
-            title={
-              successKind === 'claim'
-                ? t('shifts.claimedTitle')
-                : t('shifts.hoursSubmittedTitle')
-            }
-            body={actionSuccess}
-            actionLabel="View My shifts"
-            onAction={() => router.push('/(tabs)/work')}
-          />
-        ) : null}
-
         {primaryAction && canClaim ? (
           <View style={styles.inlineAction}>
             <PremiumActionButton
@@ -919,9 +929,18 @@ export default function ShiftDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  scrollView: {
+    flex: 1,
+  },
   scroll: {
     paddingBottom: spacing.xxxl,
     gap: spacing.lg,
+  },
+  headerWithNotice: {
+    marginBottom: spacing.sm,
+  },
+  topNotice: {
+    marginBottom: spacing.lg,
   },
   inlineAction: {
     paddingTop: spacing.xs,

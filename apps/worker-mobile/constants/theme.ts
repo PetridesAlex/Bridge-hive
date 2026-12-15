@@ -31,8 +31,8 @@ export const colors = {
   text: semantic.text.primary,
   textSecondary: semantic.text.secondary,
   textMuted: semantic.text.muted,
-  /** Matches HiveFlowBackground canvas — soft navy mist under page chrome. */
-  background: '#D5E3EF',
+  /** Matches HiveFlowBackground — one quiet gray behind every screen. */
+  background: '#F5F7F8',
   card: semantic.background.surface,
   surfaceSubdued: semantic.background.subtle,
   border: semantic.border.default,

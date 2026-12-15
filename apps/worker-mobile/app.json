@@ -101,6 +101,12 @@
         "projectId": "3e5c5adc-d6a0-4877-ab04-2e3eb8cf3802"
       }
     },
-    "owner": "webrunner-agency"
+    "owner": "webrunner-agency",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3e5c5adc-d6a0-4877-ab04-2e3eb8cf3802"
+    }
   }
 }

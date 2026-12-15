@@ -68,6 +68,10 @@ describe('native map Expo config', () => {
     ]);
     expect(byName.has('expo-notifications')).toBe(true);
     expect(byName.has('expo-calendar')).toBe(true);
+    // expo-calendar checks both permission keys at startup and aborts a release build if either is missing.
+    const calendarOptions = (byName.get('expo-calendar') as [string, Record<string, unknown>])[1];
+    expect(typeof calendarOptions.calendarPermission).toBe('string');
+    expect(typeof calendarOptions.remindersPermission).toBe('string');
     expect(byName.has('expo-localization')).toBe(true);
     expect(byName.has('expo-router')).toBe(true);
   });

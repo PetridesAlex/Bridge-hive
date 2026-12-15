@@ -73,7 +73,7 @@
         "expo-calendar",
         {
           "calendarPermission": "BridgeHive can add accepted shifts to your calendar when you turn on calendar sync.",
-          "remindersPermission": false
+          "remindersPermission": "BridgeHive can add reminders for your accepted shifts when you turn on calendar sync."
         }
       ],
       [

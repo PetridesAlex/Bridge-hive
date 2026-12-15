@@ -2,7 +2,7 @@
 // Authenticated worker self-service account deletion.
 // Derives the target UUID from the verified JWT only — never from client body.
 // Auth Admin runs only after owned-file cleanup. The ledger is marked completed
-// only after Auth removal is confirmed. Not deployed.
+// only after Auth removal is confirmed.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 

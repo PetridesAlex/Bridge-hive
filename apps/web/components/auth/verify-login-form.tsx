@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Loader2, Mail } from 'lucide-react';
+import { ArrowRight, Loader2, Mail, MailCheck } from 'lucide-react';
 import { useActionState, useEffect, useState } from 'react';
 
 import {
@@ -19,8 +19,42 @@ const initial: LoginVerificationActionState = {};
 
 const errorClass =
   'mt-3 rounded-xl border border-bh-danger/30 bg-bh-danger-soft px-3.5 py-2.5 text-sm font-medium text-bh-danger';
-const noticeClass =
-  'mt-3 rounded-xl border border-bh-teal/30 bg-bh-teal-soft px-3.5 py-2.5 text-sm font-medium text-bh-teal-strong';
+function ResendNotice({ title, sentTo }: { title: string; sentTo?: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="bh-fade-up relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b2a43] via-[#0e4a63] to-[#0f6f7d] p-4 text-white shadow-[0_14px_32px_rgba(7,29,48,0.28)] ring-1 ring-white/10"
+    >
+      <span aria-hidden className="bh-org-topbar-mesh pointer-events-none absolute inset-0 opacity-90" />
+      <span
+        aria-hidden
+        className="bh-org-topbar-line pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+      />
+      <div className="relative flex items-start gap-3">
+        <span className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-bh-honey ring-1 ring-white/15">
+          <span aria-hidden className="absolute inset-0 animate-ping rounded-xl bg-bh-honey/20 [animation-iteration-count:2]" />
+          <MailCheck className="relative h-[18px] w-[18px]" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold tracking-tight">{title}</p>
+          <p className="mt-1 text-[13px] leading-5 text-white/75">
+            {sentTo ? (
+              <>
+                Check <span className="font-semibold text-white">{sentTo}</span>.{' '}
+              </>
+            ) : null}
+            Use the link or code from this latest email — any earlier ones have
+            stopped working.
+          </p>
+          <p className="mt-2 text-xs text-white/55">
+            Can take up to a minute to arrive. Not there? Check your Junk folder.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function VerifyLoginForm({
   next,
@@ -134,9 +168,11 @@ export function VerifyLoginForm({
           </p>
         ) : null}
         {resendState.notice ? (
-          <p className={noticeClass} role="status">
-            {resendState.notice}
-          </p>
+          <ResendNotice
+            key={resendState.sentAt}
+            title={resendState.notice}
+            sentTo={resendState.sentTo}
+          />
         ) : null}
       </form>
 

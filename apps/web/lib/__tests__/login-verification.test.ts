@@ -5,6 +5,8 @@ import path from 'node:path';
 
 import { buildLoginVerificationEmail } from '@/lib/email/login-verification';
 import {
+  describeDevice,
+  describeLocation,
   isEmailVerifiedAccessToken,
   isPlausibleLoginCode,
   loginVerifyUrl,
@@ -97,19 +99,68 @@ describe('login verification email', () => {
   const email = buildLoginVerificationEmail({
     origin: 'https://bridgehive.app',
     confirmUrl: 'https://bridgehive.app/auth/verify-login/confirm?token_hash=abc&next=%2Fadmin',
-    code: '482913',
+    code: '27916679',
     portalLabel: 'Admin console',
     requestedAt: new Date('2026-12-15T20:00:00Z'),
+    accountEmail: 'admin@bridgehive.app',
+    recipientName: 'Stylianos Karallis',
+    device: 'Chrome on macOS',
+    location: 'Nicosia, Cyprus',
   });
 
-  it('includes the confirm link, code, and a not-you warning', () => {
+  it('includes the confirm link, grouped code, request details, and a not-you warning', () => {
     expect(email.subject).toBe('Confirm your Bridge Hive sign-in');
-    expect(email.text).toContain('482913');
+    expect(email.text).toContain('2791 6679');
     expect(email.text).toContain('/auth/verify-login/confirm?token_hash=abc');
-    expect(email.text).toMatch(/not you/i);
-    expect(email.html).toContain('482913');
+    expect(email.text).toMatch(/Didn't sign in/);
+    expect(email.html).toContain('2791 6679');
     expect(email.html).toContain('token_hash=abc&amp;next=%2Fadmin');
     expect(email.html).toContain('Admin console');
+    expect(email.html).toContain('Hi Stylianos,');
+    for (const value of ['admin@bridgehive.app', 'Chrome on macOS', 'Nicosia, Cyprus']) {
+      expect(email.html).toContain(value);
+      expect(email.text).toContain(value);
+    }
+  });
+
+  it('omits unknown device and location rows and escapes values', () => {
+    const plain = buildLoginVerificationEmail({
+      origin: 'https://bridgehive.app',
+      confirmUrl: 'https://bridgehive.app/x',
+      code: '482913',
+      portalLabel: 'Organization portal',
+      requestedAt: new Date('2026-12-15T20:00:00Z'),
+      accountEmail: 'a@b.cy',
+      recipientName: '<script>',
+    });
+    expect(plain.html).not.toContain('>Device<');
+    expect(plain.html).not.toContain('>Location<');
+    expect(plain.html).not.toContain('<script>');
+    expect(plain.html).toContain('482 913');
+  });
+});
+
+describe('request context labels', () => {
+  it('describes common browsers and locations', () => {
+    expect(
+      describeDevice(
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+      ),
+    ).toBe('Chrome on macOS');
+    expect(
+      describeDevice(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+      ),
+    ).toBe('Safari on iOS');
+    expect(
+      describeDevice(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0',
+      ),
+    ).toBe('Edge on Windows');
+    expect(describeDevice(null)).toBeNull();
+    expect(describeLocation('Nicosia', 'CY')).toBe('Nicosia, Cyprus');
+    expect(describeLocation('S%C3%A3o%20Paulo', 'BR')).toBe('São Paulo, Brazil');
+    expect(describeLocation(null, null)).toBeNull();
   });
 });
 

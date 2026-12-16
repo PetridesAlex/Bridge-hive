@@ -7,6 +7,8 @@ import { cache } from 'react';
 import { buildLoginVerificationEmail } from '@/lib/email/login-verification';
 import { sendResendEmail } from '@/lib/email/resend';
 import {
+  describeDevice,
+  describeLocation,
   isAdminLoginNext,
   isEmailVerifiedAccessToken,
   LOGIN_VERIFY_CONFIRM_PATH,
@@ -86,12 +88,17 @@ export async function sendLoginVerificationEmail(params: {
     next: params.next,
   }).toString()}`;
 
+  const fullName = data.user?.user_metadata?.full_name;
   const message = buildLoginVerificationEmail({
     origin,
     confirmUrl,
     code,
     portalLabel: isAdminLoginNext(params.next) ? 'Admin console' : 'Organization portal',
     requestedAt: new Date(),
+    accountEmail: params.email,
+    recipientName: typeof fullName === 'string' ? fullName : null,
+    device: describeDevice(h.get('user-agent')),
+    location: describeLocation(h.get('x-vercel-ip-city'), h.get('x-vercel-ip-country')),
   });
 
   const result = await sendResendEmail({ to: params.email, ...message });

@@ -88,6 +88,63 @@ export function maskEmail(email: string): string {
   return `${visible}${'•'.repeat(Math.max(1, Math.min(local.length - visible.length, 6)))}@${domain}`;
 }
 
+export function describeDevice(userAgent: string | null | undefined): string | null {
+  if (!userAgent) return null;
+  const ua = userAgent;
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /OPR\/|Opera/.test(ua)
+      ? 'Opera'
+      : /Firefox\/|FxiOS/.test(ua)
+        ? 'Firefox'
+        : /Chrome\/|CriOS/.test(ua)
+          ? 'Chrome'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : null;
+  const os = /iPhone|iPad|iPod/.test(ua)
+    ? 'iOS'
+    : /Android/.test(ua)
+      ? 'Android'
+      : /Mac OS X|Macintosh/.test(ua)
+        ? 'macOS'
+        : /Windows/.test(ua)
+          ? 'Windows'
+          : /CrOS/.test(ua)
+            ? 'ChromeOS'
+            : /Linux/.test(ua)
+              ? 'Linux'
+              : null;
+  if (browser && os) return `${browser} on ${os}`;
+  return browser ?? os;
+}
+
+export function describeLocation(
+  city: string | null | undefined,
+  countryCode: string | null | undefined,
+): string | null {
+  let cityName: string | null = null;
+  if (city) {
+    try {
+      cityName = decodeURIComponent(city);
+    } catch {
+      cityName = city;
+    }
+  }
+  let country: string | null = null;
+  if (countryCode && /^[A-Za-z]{2}$/.test(countryCode)) {
+    try {
+      country =
+        new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode.toUpperCase()) ??
+        countryCode.toUpperCase();
+    } catch {
+      country = countryCode.toUpperCase();
+    }
+  }
+  const parts = [cityName, country].filter(Boolean);
+  return parts.length ? parts.join(', ') : null;
+}
+
 export function normalizeLoginCode(raw: string): string {
   return raw.replace(/\s+/g, '');
 }

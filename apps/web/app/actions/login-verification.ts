@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import {
   isAdminLoginNext,
   isPlausibleLoginCode,
+  maskEmail,
   normalizeLoginCode,
   safeLoginNext,
 } from '@/lib/login-verification';
@@ -20,6 +21,9 @@ import { createClient } from '@/lib/supabase/server';
 export type LoginVerificationActionState = {
   error?: string;
   notice?: string;
+  /** Masked recipient of the latest resend. */
+  sentTo?: string;
+  sentAt?: number;
 };
 
 const EXPIRED_MESSAGE =
@@ -110,7 +114,11 @@ export async function resendLoginVerificationAction(
   if (!ok) {
     return { error: 'We could not send the email. Please try again in a moment.' };
   }
-  return { notice: 'A new email is on its way. Older links and codes no longer work.' };
+  return {
+    notice: 'New confirmation email sent',
+    sentTo: maskEmail(state.user.email),
+    sentAt: Date.now(),
+  };
 }
 
 export async function cancelLoginVerificationAction(formData: FormData): Promise<void> {

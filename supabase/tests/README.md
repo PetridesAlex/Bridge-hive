@@ -33,6 +33,7 @@ npx supabase test db
 | `marketplace_visibility.test.sql` | Marketplace RLS visibility by role, deadline, and non-membership |
 | `physiotherapist_role.test.sql` | Physiotherapist checklist, licence expiry, 3×3 list/detail/claim, bulk role, fail-closed gates, anon EXECUTE denies (028) |
 | `recruitment_isolation.test.sql` | Recruitment anon deny, org pipeline/notes isolation, scheduler gate, available-only org reads, verifier access (029) |
+| `login_email_verification.test.sql` | Password-only sessions lose org/admin grants until the sign-in is confirmed by email |
 
 Shared helper reference (not executed by pg_prove): [`../test_support/helpers.sql`](../test_support/helpers.sql)
 

@@ -9,6 +9,8 @@ import type { User } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
+import { loginVerifyUrl } from '@/lib/login-verification';
+import { getLoginVerificationState } from '@/lib/login-verification.server';
 import { createClient } from '@/lib/supabase/server';
 
 export type Profile = Tables<'profiles'>;
@@ -136,6 +138,10 @@ export async function requireAuthBundle(): Promise<AuthBundle> {
 export const requireOrgMembership = cache(async function requireOrgMembership(
   slug: string,
 ): Promise<OrgContext> {
+  const { user, verified } = await getLoginVerificationState();
+  if (user && !verified) {
+    redirect(loginVerifyUrl(`/org/${slug}/dashboard`));
+  }
   const bundle = await requireAuthBundle();
   const match = bundle.memberships.find((m) => m.organization.slug === slug);
 

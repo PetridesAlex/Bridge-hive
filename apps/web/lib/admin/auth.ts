@@ -7,6 +7,8 @@ import {
   capabilitiesForPlatformRole,
   type PlatformCapabilities,
 } from '@/lib/admin/capabilities';
+import { loginVerifyUrl } from '@/lib/login-verification';
+import { getLoginVerificationState } from '@/lib/login-verification.server';
 import { createClient } from '@/lib/supabase/server';
 
 export type { PlatformCapabilities };
@@ -36,11 +38,9 @@ export async function getPlatformAdminRole(
 
 export async function getPlatformAdminContext(): Promise<PlatformAdminContext | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, verified } = await getLoginVerificationState();
 
-  if (!user) return null;
+  if (!user || !verified) return null;
 
   const adminRole = await getPlatformAdminRole(user.id);
   if (!adminRole) return null;
@@ -63,12 +63,13 @@ export async function requirePlatformAdmin(
   requiredRole?: PlatformAdminRole,
 ): Promise<PlatformAdminContext> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, verified } = await getLoginVerificationState();
 
   if (!user) {
     redirect('/admin/sign-in');
+  }
+  if (!verified) {
+    redirect(loginVerifyUrl('/admin'));
   }
 
   const adminRole = await getPlatformAdminRole(user.id);

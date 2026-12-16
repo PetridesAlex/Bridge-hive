@@ -5,6 +5,10 @@ import { redirect } from 'next/navigation';
 
 import { safeOrgNext } from '@/lib/auth-redirect';
 import {
+  beginLoginVerification,
+  clearLoginVerificationCookie,
+} from '@/lib/login-verification.server';
+import {
   ORG_REMEMBER_ME_COOKIE,
   ORG_REMEMBER_ME_COOKIE_MAX_AGE_SEC,
 } from '@/lib/supabase/org-remember-me';
@@ -29,6 +33,7 @@ export async function signInAction(
     return { error: 'Email and password are required.' };
   }
 
+  let verifyUrl: string;
   try {
     const cookieStore = await cookies();
     cookieStore.set(ORG_REMEMBER_ME_COOKIE, remember ? '1' : '0', {
@@ -45,11 +50,13 @@ export async function signInAction(
     if (error) {
       return { error: error.message };
     }
+
+    verifyUrl = await beginLoginVerification({ email, next });
   } catch {
     return { error: 'Could not sign in. Please try again.' };
   }
 
-  redirect(next);
+  redirect(verifyUrl);
 }
 
 export async function signUpAction(
@@ -111,6 +118,7 @@ export async function signOutAction(): Promise<void> {
       path: '/',
       maxAge: 0,
     });
+    await clearLoginVerificationCookie();
   } catch {
     // Preference cookie clear is best-effort after sign-out.
   }

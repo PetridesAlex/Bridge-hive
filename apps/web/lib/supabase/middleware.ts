@@ -2,6 +2,8 @@ import { createServerClient } from '@supabase/ssr';
 import type { Database } from '@bridge-hive/supabase-types';
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { isEmailVerifiedAccessToken } from '@/lib/login-verification';
+
 import { getSupabaseEnv } from './env';
 import {
   isOrgRememberMeEnabled,
@@ -47,5 +49,13 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  return { supabaseResponse, user };
+  let emailVerified = false;
+  if (user) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    emailVerified = isEmailVerifiedAccessToken(session?.access_token);
+  }
+
+  return { supabaseResponse, user, emailVerified };
 }

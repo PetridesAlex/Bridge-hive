@@ -17,7 +17,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Confirm your sign-in | Bridge Hive',
+  title: 'Confirm your sign-in',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };

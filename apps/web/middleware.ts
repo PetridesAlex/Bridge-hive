@@ -1,6 +1,11 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { applySafeNext, safeOrgNext } from '@/lib/auth-redirect';
+import {
+  LOGIN_VERIFY_PATH,
+  requiresLoginVerification,
+  safeLoginNext,
+} from '@/lib/login-verification';
 import { updateSession } from '@/lib/supabase/middleware';
 
 const PUBLIC_PATHS = [
@@ -41,11 +46,22 @@ export function isPublicPath(pathname: string): boolean {
   return false;
 }
 
+/** Keeps refreshed Supabase auth cookies when answering with a redirect. */
+function withSessionCookies(response: NextResponse, source: NextResponse): NextResponse {
+  source.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
-  const { supabaseResponse, user } = await updateSession(request);
+  const { supabaseResponse, user, emailVerified } = await updateSession(request);
   const { pathname } = request.nextUrl;
 
-  if (pathname === '/auth/confirm' || pathname.startsWith('/auth/confirm/')) {
+  if (
+    pathname === '/auth/confirm' ||
+    pathname.startsWith('/auth/confirm/') ||
+    pathname === LOGIN_VERIFY_PATH ||
+    pathname.startsWith(`${LOGIN_VERIFY_PATH}/`)
+  ) {
     supabaseResponse.headers.set('Cache-Control', 'no-store, max-age=0');
     supabaseResponse.headers.set('Referrer-Policy', 'no-referrer');
     supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -62,6 +78,23 @@ export async function middleware(request: NextRequest) {
       : '/sign-in';
     redirectUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(redirectUrl);
+  }
+
+  if (user && !emailVerified && requiresLoginVerification(pathname)) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'Sign-in confirmation required' },
+        { status: 403 },
+      );
+    }
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = LOGIN_VERIFY_PATH;
+    redirectUrl.search = '';
+    redirectUrl.searchParams.set(
+      'next',
+      safeLoginNext(`${pathname}${request.nextUrl.search}`),
+    );
+    return withSessionCookies(NextResponse.redirect(redirectUrl), supabaseResponse);
   }
 
   if (user && pathname === '/sign-up') {

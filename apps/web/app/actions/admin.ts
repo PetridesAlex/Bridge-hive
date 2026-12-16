@@ -21,6 +21,7 @@ import {
   rpcErrorMessage,
 } from '@/lib/admin/auth';
 import { safeAdminNext } from '@/lib/auth-redirect';
+import { beginLoginVerification } from '@/lib/login-verification.server';
 import { createClient } from '@/lib/supabase/server';
 
 export type AdminActionResult = {
@@ -87,7 +88,7 @@ export async function signInPlatformAdminAction(
     };
   }
 
-  redirect(next);
+  redirect(await beginLoginVerification({ email, next }));
 }
 
 export async function suspendWorkerAction(

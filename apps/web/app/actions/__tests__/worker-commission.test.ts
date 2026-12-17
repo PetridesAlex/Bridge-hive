@@ -18,6 +18,9 @@ import {
   PENDING_CONFIRMATION_POLL_MS,
   canStartSandboxPayment,
   parseStripePaymentsMode,
+  stagingStripePaymentsConfigured,
+  BRIDGE_HIVE_TEST_SUPABASE_REF,
+  BRIDGE_HIVE_PRODUCTION_SUPABASE_REF,
   providerIdsMatchInvoice,
   rejectClientChosenAmount,
   resolveConfiguredStripeMode,
@@ -156,7 +159,31 @@ describe('stripe checkout request guards', () => {
       }),
     ).toBe(false);
     expect(parseStripePaymentsMode('sandbox')).toBe('sandbox');
+    expect(parseStripePaymentsMode('staging')).toBe('staging');
     expect(parseStripePaymentsMode(undefined)).toBe('live');
+  });
+
+  it('staging mode accepts Bridge-Hive-Test + pk_test_ and rejects prod/live', () => {
+    const testUrl = `https://${BRIDGE_HIVE_TEST_SUPABASE_REF}.supabase.co`;
+    const prodUrl = `https://${BRIDGE_HIVE_PRODUCTION_SUPABASE_REF}.supabase.co`;
+    expect(
+      stagingStripePaymentsConfigured({
+        supabaseUrl: testUrl,
+        publishableKey: 'pk_test_ok',
+      }),
+    ).toBe(true);
+    expect(
+      stagingStripePaymentsConfigured({
+        supabaseUrl: prodUrl,
+        publishableKey: 'pk_test_ok',
+      }),
+    ).toBe(false);
+    expect(
+      stagingStripePaymentsConfigured({
+        supabaseUrl: testUrl,
+        publishableKey: 'pk_live_no',
+      }),
+    ).toBe(false);
   });
 
   it('documents separately named sandbox functions and secrets', () => {

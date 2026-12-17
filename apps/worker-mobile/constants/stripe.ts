@@ -1,4 +1,7 @@
-import { parseStripePaymentsMode } from '@bridge-hive/domain';
+import {
+  parseStripePaymentsMode,
+  stagingStripePaymentsConfigured,
+} from '@bridge-hive/domain';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 
@@ -14,7 +17,7 @@ export function getStripePublishableKey(): string | null {
 }
 
 /** Build-time lane. Production builds stay `live` (default). */
-export function getStripePaymentsMode(): 'sandbox' | 'live' {
+export function getStripePaymentsMode(): 'sandbox' | 'staging' | 'live' {
   return parseStripePaymentsMode(process.env.EXPO_PUBLIC_STRIPE_PAYMENTS_MODE);
 }
 
@@ -22,9 +25,20 @@ export function isSandboxPaymentsBuild(): boolean {
   return getStripePaymentsMode() === 'sandbox';
 }
 
+/** Bridge-Hive-Test native staging: live-lane edge functions + Stripe test keys. */
+export function isStagingPaymentsBuild(): boolean {
+  return getStripePaymentsMode() === 'staging';
+}
+
 export function isStripePaymentsConfigured(): boolean {
   const key = getStripePublishableKey();
   if (!key) return false;
+  if (isStagingPaymentsBuild()) {
+    return stagingStripePaymentsConfigured({
+      supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
+      publishableKey: key,
+    });
+  }
   if (isSandboxPaymentsBuild()) {
     return key.startsWith('pk_test_');
   }

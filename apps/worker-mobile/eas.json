@@ -31,6 +31,20 @@
         "EXPO_PUBLIC_STRIPE_PAYMENTS_MODE": "sandbox"
       }
     },
+    "staging-bridge-hive-test": {
+      "distribution": "store",
+      "environment": "development",
+      "channel": "staging-bridge-hive-test",
+      "ios": {
+        "autoIncrement": true,
+        "image": "sdk-54"
+      },
+      "env": {
+        "EXPO_PUBLIC_WEB_APP_URL": "https://bridgehive.app",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://egtpiprwqgmkogthkmew.supabase.co",
+        "EXPO_PUBLIC_STRIPE_PAYMENTS_MODE": "staging"
+      }
+    },
     "android-sandbox": {
       "distribution": "internal",
       "environment": "preview",

@@ -22,13 +22,50 @@ export function formatLoginCode(code: string): string {
   return code;
 }
 
+/** Hosted copy so images load in every inbox, including mail sent from local or preview builds. */
+const LOGO_URL = 'https://bridgehive.app/brand/bridge-hive-logo-v2-180.png';
+
+/** First name suitable for a greeting; null for placeholders like "TEST09" or emails. */
+export function greetingFirstName(raw: string | null | undefined): string | null {
+  const first = raw?.trim().split(/\s+/)[0];
+  if (!first || first.length < 2 || !/^\p{L}[\p{L}'’-]*$/u.test(first)) return null;
+  const isSingleCase = first === first.toUpperCase() || first === first.toLowerCase();
+  return isSingleCase
+    ? first.charAt(0).toUpperCase() + first.slice(1).toLowerCase()
+    : first;
+}
+
+export function timeOfDayGreeting(date: Date): string {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      hour12: false,
+      timeZone: 'Europe/Nicosia',
+    }).format(date),
+  );
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function requestSentence(input: LoginVerificationEmailInput): string {
+  const via = input.device ? ` using ${input.device}` : '';
+  const near = input.location ? ` near ${input.location}` : '';
+  return `Someone just signed in to your Bridge Hive ${input.portalLabel.toLowerCase()} with your password${via}${near}. If that was you, confirm below and you'll go straight to your dashboard.`;
+}
+
 export function buildLoginVerificationEmail(input: LoginVerificationEmailInput): {
   subject: string;
   html: string;
   text: string;
 } {
   const requested = formatRequestedAt(input.requestedAt);
-  const firstName = input.recipientName?.trim().split(/\s+/)[0] || null;
+  const firstName = greetingFirstName(input.recipientName);
+  const greeting = `${timeOfDayGreeting(input.requestedAt)}${firstName ? `, ${firstName}` : ''}`;
+  const intro = requestSentence(input);
+  const subject = firstName
+    ? `${firstName}, confirm your Bridge Hive sign-in`
+    : LOGIN_VERIFICATION_SUBJECT;
   const code = formatLoginCode(input.code);
 
   const details: Array<[string, string]> = [
@@ -42,11 +79,11 @@ export function buildLoginVerificationEmail(input: LoginVerificationEmailInput):
   const text = [
     `Bridge Hive — ${input.portalLabel}`,
     '',
-    firstName ? `Hi ${firstName},` : 'Hello,',
+    `${greeting},`,
     '',
-    'We received a sign-in to your Bridge Hive account with your password.',
-    'Confirm it was you to finish signing in:',
+    intro,
     '',
+    'Confirm it was you:',
     input.confirmUrl,
     '',
     `Or enter this code on the sign-in screen: ${code}`,
@@ -60,15 +97,16 @@ export function buildLoginVerificationEmail(input: LoginVerificationEmailInput):
 
   const html = buildHtml({
     origin: escapeHtml(input.origin),
-    logoUrl: escapeHtml(`${input.origin}/brand/bridge-hive-logo-v2-180.png`),
+    logoUrl: LOGO_URL,
     confirmUrl: escapeHtml(input.confirmUrl),
     code: escapeHtml(code),
     portalLabel: escapeHtml(input.portalLabel),
-    greeting: escapeHtml(firstName ? `Hi ${firstName},` : 'Hello,'),
+    greeting: escapeHtml(greeting),
+    intro: escapeHtml(intro),
     details: details.map(([label, value]) => [escapeHtml(label), escapeHtml(value)]),
   });
 
-  return { subject: LOGIN_VERIFICATION_SUBJECT, html, text };
+  return { subject, html, text };
 }
 
 function formatRequestedAt(date: Date): string {
@@ -87,8 +125,6 @@ function formatRequestedAt(date: Date): string {
 
 const SANS =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const SERIF = "Georgia,'Times New Roman',serif";
-const MONO = "'SF Mono','SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace";
 
 function buildHtml(v: {
   origin: string;
@@ -97,6 +133,7 @@ function buildHtml(v: {
   code: string;
   portalLabel: string;
   greeting: string;
+  intro: string;
   details: string[][];
 }): string {
   const detailRows = v.details
@@ -128,14 +165,14 @@ function buildHtml(v: {
   @media (prefers-reduced-motion: reduce) { .bh-live-dot, .bh-stripe { animation:none !important; } }
   @media only screen and (max-width:600px) {
     .bh-pad { padding-left:22px !important; padding-right:22px !important; }
-    .bh-h1 { font-size:26px !important; }
-    .bh-code { font-size:28px !important; letter-spacing:0.18em !important; }
+    .bh-h1 { font-size:23px !important; }
+    .bh-code { font-size:28px !important; letter-spacing:0.12em !important; }
   }
 </style>
 </head>
 <body style="margin:0;padding:0;background-color:#eef3f6;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">
-    Confirm it's you signing in to Bridge Hive. Code: ${v.code}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+    ${v.greeting} — confirm it's you signing in to Bridge Hive. Code: ${v.code}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
   </div>
   <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#eef3f6;border-collapse:collapse;">
     <tr>
@@ -154,7 +191,7 @@ function buildHtml(v: {
                           <img src="${v.logoUrl}" width="44" height="44" alt="Bridge Hive" style="display:block;border:0;border-radius:12px;width:44px;height:44px;" />
                         </td>
                         <td style="vertical-align:middle;">
-                          <div style="font-family:${SERIF};font-size:21px;line-height:1.15;color:#ffffff;letter-spacing:-0.01em;">Bridge Hive</div>
+                          <div style="font-family:${SANS};font-size:19px;line-height:1.15;color:#ffffff;letter-spacing:-0.01em;font-weight:700;">Bridge Hive</div>
                           <div style="font-family:${SANS};font-size:10.5px;line-height:1.4;color:#e0aa18;letter-spacing:0.2em;text-transform:uppercase;font-weight:700;padding-top:3px;">${v.portalLabel}</div>
                         </td>
                       </tr>
@@ -180,10 +217,10 @@ function buildHtml(v: {
           <!-- Body -->
           <tr>
             <td bgcolor="#ffffff" style="background-color:#ffffff;border-left:1px solid #dce5e9;border-right:1px solid #dce5e9;padding:34px 34px 8px 34px;" class="bh-pad">
-              <div style="font-family:${SANS};font-size:11px;line-height:1.4;color:#087f8c;letter-spacing:0.18em;text-transform:uppercase;font-weight:700;">Sign-in confirmation</div>
-              <div class="bh-h1" style="font-family:${SERIF};font-size:30px;line-height:1.2;color:#0b1f2e;letter-spacing:-0.02em;padding-top:10px;">Confirm it&rsquo;s you</div>
-              <div style="font-family:${SANS};font-size:15px;line-height:1.6;color:#4e5f6a;padding-top:14px;">
-                ${v.greeting} we received a sign-in to your Bridge Hive account with your password. To keep your account secure, confirm this request to finish signing in.
+              <div style="font-family:${SANS};font-size:11px;line-height:1.4;color:#087f8c;letter-spacing:0.16em;text-transform:uppercase;font-weight:700;">Sign-in confirmation</div>
+              <div class="bh-h1" style="font-family:${SANS};font-size:26px;line-height:1.25;color:#0b1f2e;letter-spacing:-0.02em;font-weight:700;padding-top:10px;">${v.greeting}</div>
+              <div style="font-family:${SANS};font-size:15px;line-height:1.65;color:#4e5f6a;padding-top:12px;">
+                ${v.intro}
               </div>
             </td>
           </tr>
@@ -225,7 +262,7 @@ function buildHtml(v: {
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:separate;background-color:#f2f8f9;border:1px dashed #9fd4da;border-radius:16px;">
                 <tr>
                   <td align="center" style="padding:20px 16px 8px 16px;">
-                    <div class="bh-code" style="font-family:${MONO};font-size:34px;line-height:1.15;color:#071d30;font-weight:700;letter-spacing:0.22em;">${v.code}</div>
+                    <div class="bh-code" style="font-family:${SANS};font-size:34px;line-height:1.15;color:#071d30;font-weight:700;letter-spacing:0.16em;font-variant-numeric:tabular-nums;">${v.code}</div>
                   </td>
                 </tr>
                 <tr>

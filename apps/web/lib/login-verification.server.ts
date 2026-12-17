@@ -88,7 +88,12 @@ export async function sendLoginVerificationEmail(params: {
     next: params.next,
   }).toString()}`;
 
-  const fullName = data.user?.user_metadata?.full_name;
+  const { data: profile } = data.user
+    ? await admin.from('profiles').select('full_name').eq('id', data.user.id).maybeSingle()
+    : { data: null };
+  const metadataName = data.user?.user_metadata?.full_name;
+  const fullName =
+    profile?.full_name || (typeof metadataName === 'string' ? metadataName : null);
   const message = buildLoginVerificationEmail({
     origin,
     confirmUrl,
@@ -96,7 +101,7 @@ export async function sendLoginVerificationEmail(params: {
     portalLabel: isAdminLoginNext(params.next) ? 'Admin console' : 'Organization portal',
     requestedAt: new Date(),
     accountEmail: params.email,
-    recipientName: typeof fullName === 'string' ? fullName : null,
+    recipientName: fullName,
     device: describeDevice(h.get('user-agent')),
     location: describeLocation(h.get('x-vercel-ip-city'), h.get('x-vercel-ip-country')),
   });

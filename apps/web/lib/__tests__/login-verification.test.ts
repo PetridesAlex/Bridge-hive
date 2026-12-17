@@ -3,7 +3,11 @@ jest.mock('server-only', () => ({}));
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { buildLoginVerificationEmail } from '@/lib/email/login-verification';
+import {
+  buildLoginVerificationEmail,
+  greetingFirstName,
+  timeOfDayGreeting,
+} from '@/lib/email/login-verification';
 import {
   describeDevice,
   describeLocation,
@@ -109,14 +113,19 @@ describe('login verification email', () => {
   });
 
   it('includes the confirm link, grouped code, request details, and a not-you warning', () => {
-    expect(email.subject).toBe('Confirm your Bridge Hive sign-in');
+    expect(email.subject).toBe('Stylianos, confirm your Bridge Hive sign-in');
     expect(email.text).toContain('2791 6679');
     expect(email.text).toContain('/auth/verify-login/confirm?token_hash=abc');
     expect(email.text).toMatch(/Didn't sign in/);
     expect(email.html).toContain('2791 6679');
     expect(email.html).toContain('token_hash=abc&amp;next=%2Fadmin');
     expect(email.html).toContain('Admin console');
-    expect(email.html).toContain('Hi Stylianos,');
+    expect(email.html).toContain('Good evening, Stylianos');
+    expect(email.html).toContain(
+      'with your password using Chrome on macOS near Nicosia, Cyprus.',
+    );
+    expect(email.html).toContain('https://bridgehive.app/brand/bridge-hive-logo-v2-180.png');
+    expect(email.html).not.toMatch(/Georgia|monospace/);
     for (const value of ['admin@bridgehive.app', 'Chrome on macOS', 'Nicosia, Cyprus']) {
       expect(email.html).toContain(value);
       expect(email.text).toContain(value);
@@ -137,6 +146,21 @@ describe('login verification email', () => {
     expect(plain.html).not.toContain('>Location<');
     expect(plain.html).not.toContain('<script>');
     expect(plain.html).toContain('482 913');
+    expect(plain.subject).toBe('Confirm your Bridge Hive sign-in');
+    expect(plain.html).toContain('Good evening</div>');
+  });
+
+  it('picks a clean first name and a Cyprus-time greeting', () => {
+    expect(greetingFirstName('alex petrides')).toBe('Alex');
+    expect(greetingFirstName('ALEX')).toBe('Alex');
+    expect(greetingFirstName('McKenzie Smith')).toBe('McKenzie');
+    expect(greetingFirstName('Ελένη Γεωργίου')).toBe('Ελένη');
+    expect(greetingFirstName('TEST09')).toBeNull();
+    expect(greetingFirstName('a@b.cy')).toBeNull();
+    expect(greetingFirstName('')).toBeNull();
+    expect(timeOfDayGreeting(new Date('2026-12-17T07:00:00Z'))).toBe('Good morning');
+    expect(timeOfDayGreeting(new Date('2026-12-17T12:00:00Z'))).toBe('Good afternoon');
+    expect(timeOfDayGreeting(new Date('2026-12-17T19:00:00Z'))).toBe('Good evening');
   });
 });
 

@@ -419,6 +419,17 @@ export const el: TranslationCatalog = {
     emptyInvoicesBody:
       'Όταν ένας οργανισμός εγκρίνει το φύλλο ωρών σας, εμφανίζεται εδώ τιμολόγιο προμήθειας Bridge Hive.',
     openFullList: 'Άνοιγμα πλήρους λίστας τιμολογίων',
+    paymentMethodTitle: 'Μέθοδος πληρωμής',
+    paymentMethodMenu: 'Μέθοδος πληρωμής προμήθειας',
+    autoCollectTitle: 'Αυτόματη είσπραξη προμήθειας',
+    authorizedForCommission: 'Εξουσιοδοτημένη για τιμολόγια προμήθειας Bridge Hive',
+    updateCard: 'Ενημέρωση κάρτας',
+    withdrawAuthorization: 'Ανάκληση εξουσιοδότησης αυτόματης είσπραξης',
+    authorizeAutomatic: 'Εξουσιοδότηση αυτόματης είσπραξης',
+    authorizeSwitch:
+      'Εξουσιοδοτώ τη Bridge Hive να εισπράττει τιμολόγια προμήθειας με αυτή την αποθηκευμένη κάρτα όταν εκδίδονται.',
+    saveCardAuthorize: 'Αποθήκευση κάρτας και εξουσιοδότηση',
+    needHelp: 'Χρειάζεστε βοήθεια; Επικοινωνήστε με την υποστήριξη',
   },
   invoices: {
     title: 'Τιμολόγια',

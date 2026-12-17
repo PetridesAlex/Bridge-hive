@@ -58,5 +58,9 @@ verify_jwt = false
 [functions.stripe-test-webhook]
 verify_jwt = false
 
+# Service-role automatic collector — Authorization must be the service role key.
+[functions.collect-worker-invoice-commission]
+verify_jwt = false
+
 [analytics]
 enabled = false

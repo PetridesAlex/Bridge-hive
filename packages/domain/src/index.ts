@@ -6,6 +6,7 @@ export * from './worker-account-setup';
 export * from './organization-onboarding';
 export * from './claim-errors';
 export * from './worker-invoices';
+export * from './commission-auto-collect';
 export * from './stripe-billing';
 export * from './account-hub';
 export * from './org-dashboard';

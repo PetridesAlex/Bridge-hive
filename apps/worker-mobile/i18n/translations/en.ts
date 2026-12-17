@@ -417,6 +417,17 @@ export const en = {
     emptyInvoicesBody:
       'When an organization approves your timesheet, a Bridge Hive commission invoice appears here.',
     openFullList: 'Open full invoice list',
+    paymentMethodTitle: 'Payment method',
+    paymentMethodMenu: 'Commission payment method',
+    autoCollectTitle: 'Automatic commission collection',
+    authorizedForCommission: 'Authorized for Bridge Hive commission invoices',
+    updateCard: 'Update card',
+    withdrawAuthorization: 'Withdraw automatic collection authorization',
+    authorizeAutomatic: 'Authorize automatic collection',
+    authorizeSwitch:
+      'I authorize Bridge Hive to collect commission invoices with this saved card when they are issued.',
+    saveCardAuthorize: 'Save card and authorize',
+    needHelp: 'Need help? Contact support',
   },
   invoices: {
     title: 'Invoices',

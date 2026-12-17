@@ -50,14 +50,31 @@ export function isStripeTestPublishableKey(): boolean {
   return Boolean(getStripePublishableKey()?.startsWith('pk_test_'));
 }
 
+/** App scheme from app.json — Stripe rejects bare `scheme://` as return_url. */
+export const APP_URL_SCHEME = 'bridgehive';
+
+/**
+ * Value for StripeProvider `urlScheme`.
+ * Standalone builds must pass the scheme name only (`bridgehive`), not
+ * `Linking.createURL('')` which yields `bridgehive://` and produces invalid
+ * return URLs like `bridgehive://://safepay` → Stripe "Not a valid URL".
+ */
 export function getStripeUrlScheme(): string {
   return Constants.appOwnership === 'expo'
     ? Linking.createURL('/--/')
-    : Linking.createURL('');
+    : APP_URL_SCHEME;
 }
 
+/**
+ * PaymentSheet / SetupIntent return URL (custom scheme; not Universal Links).
+ * Must be a full valid URL with a non-empty path/host segment for Stripe.
+ */
 export function getPaymentSheetReturnUrl(invoiceId: string): string {
-  return Linking.createURL(`/invoices/${invoiceId}`);
+  const path = invoiceId.trim() || 'stripe-redirect';
+  if (Constants.appOwnership === 'expo') {
+    return Linking.createURL(`/invoices/${path}`);
+  }
+  return `${APP_URL_SCHEME}://stripe-redirect`;
 }
 
 export function getPaymentSheetFunctionName(): string {

@@ -8,6 +8,8 @@ import {
   PENDING_CONFIRMATION_MAX_MS,
   PENDING_CONFIRMATION_POLL_MS,
   resolveInvoiceDetailUiState,
+  resolveInvoicePaymentRecovery,
+  type InvoicePaymentFailureClass,
   WORKER_COMMISSION_EXPLAINER,
   workerInvoiceStatusLabel,
   type WorkerInvoiceStatus,
@@ -463,7 +465,16 @@ export default function InvoiceDetailScreen() {
     (uiState === 'payment_confirmation_pending' ||
       (pendingHint && status !== 'paid' && pollTimedOut)) &&
     status !== 'paid';
-  const payLabel = `Pay ${formatMoney(invoice.commission_amount_minor, invoice.currency)}`;
+  const amountLabel = formatMoney(invoice.commission_amount_minor, invoice.currency);
+  const failureClass = ((invoice as { last_payment_failure_class?: string | null })
+    .last_payment_failure_class ?? null) as InvoicePaymentFailureClass | null;
+  const recovery = resolveInvoicePaymentRecovery({
+    invoiceStatus: status,
+    failureClass,
+    amountLabel,
+  });
+  const payLabel =
+    recovery.ctaLabel ?? `Pay invoice · ${amountLabel}`;
   const grossLabel = formatMoney(invoice.gross_amount_minor, invoice.currency);
   const rateBps = invoice.commission_rate_bps;
   const rateLabel =
@@ -563,6 +574,26 @@ export default function InvoiceDetailScreen() {
             onSecondaryAction={
               pollTimedOut ? () => router.replace(listHref) : undefined
             }
+          />
+        ) : null}
+        {!showPendingBanner &&
+        payable &&
+        (recovery.action === 'retry' ||
+          recovery.action === 'complete_authentication' ||
+          recovery.action === 'update_card') ? (
+          <Banner
+            variant={recovery.action === 'complete_authentication' ? 'warning' : 'danger'}
+            title={recovery.title}
+            body={recovery.body}
+          />
+        ) : null}
+        {!showPendingBanner && recovery.action === 'processing' ? (
+          <Banner
+            variant="warning"
+            title={recovery.title}
+            body={recovery.body}
+            actionLabel="Refresh status"
+            onAction={() => void refresh()}
           />
         ) : null}
 
@@ -725,14 +756,18 @@ export default function InvoiceDetailScreen() {
         {payError && !payable ? <Text style={styles.error}>{payError}</Text> : null}
       </ScrollView>
 
-      {payable ? (
+      {payable && recovery.action !== 'processing' ? (
         <StickyActionBar clearTabBar>
           {payError ? <Text style={styles.error}>{payError}</Text> : null}
           <PremiumActionButton
             label={payLabel}
             loading={paying}
             onPress={() => void onPay()}
-            icon="card-outline"
+            icon={
+              recovery.action === 'complete_authentication'
+                ? 'shield-checkmark-outline'
+                : 'card-outline'
+            }
           />
         </StickyActionBar>
       ) : null}

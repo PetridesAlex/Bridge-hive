@@ -333,6 +333,7 @@ export default function AccountHubScreen() {
         />
         <ProfileMenuRow
           grouped
+          showDivider
           icon="card-outline"
           label={t('profile.payoutAccount')}
           trailing={payoutLoading ? null : payoutTrailing}
@@ -349,6 +350,12 @@ export default function AccountHubScreen() {
               },
             })
           }
+        />
+        <ProfileMenuRow
+          grouped
+          icon="wallet-outline"
+          label={t('payments.paymentMethodMenu')}
+          onPress={() => router.push('/profile/payment-method' as never)}
         />
       </ListGroup>
 

@@ -106,8 +106,25 @@ Deno.serve(async (req) => {
       customerId = customer.id;
     }
 
-    const setupIntent = await stripe.setupIntents.create(
-      {
+    // Reuse only an unfinished SetupIntent. A permanent idempotency key returns the
+    // already-succeeded intent and PaymentSheet cannot save a replacement card.
+    const existingIntents = await stripe.setupIntents.list({
+      customer: customerId,
+      limit: 10,
+    });
+    const reusable = existingIntents.data.find(
+      (intent) =>
+        intent.metadata?.bridge_hive_worker_id === user.id &&
+        intent.metadata?.bridge_hive_purpose === 'commission_auto_collect' &&
+        Boolean(intent.client_secret) &&
+        (intent.status === 'requires_payment_method' ||
+          intent.status === 'requires_confirmation' ||
+          intent.status === 'requires_action'),
+    );
+
+    const setupIntent =
+      reusable ??
+      (await stripe.setupIntents.create({
         customer: customerId,
         usage: 'off_session',
         // Card only for commission auto-collect; omit dynamic methods that cannot be reused off-session.
@@ -118,9 +135,7 @@ Deno.serve(async (req) => {
           bridge_hive_stripe_mode: mode,
           bridge_hive_lane: 'live',
         },
-      },
-      { idempotencyKey: `worker-setup-${user.id}-${customerId}` },
-    );
+      }));
 
     if (!setupIntent.client_secret) {
       return json({ error: 'setup_sheet_unavailable' }, 502);

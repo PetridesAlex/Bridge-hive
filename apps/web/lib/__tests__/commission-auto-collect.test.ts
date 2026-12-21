@@ -295,4 +295,32 @@ describe('deferred migration and runner source gates', () => {
       ),
     ).toBe(true);
   });
+
+  it('prefers the collect dispatch secret over the service-role bearer', () => {
+    const runner = readFileSync(
+      join(
+        repoRoot,
+        'apps/web/app/api/internal/worker-commission-auto-collect/route.ts',
+      ),
+      'utf8',
+    );
+    expect(runner).toContain('WORKER_COMMISSION_COLLECT_SECRET');
+    expect(runner).toContain('collectSecret.length >= 16');
+    expect(runner).toContain('Authorization: `Bearer ${collectToken}`');
+    expect(runner).not.toContain('Authorization: `Bearer ${serviceKey}`');
+  });
+
+  it('reuses only an unfinished commission SetupIntent', () => {
+    const setup = readFileSync(
+      join(
+        repoRoot,
+        'supabase/functions/create-worker-payment-setup-sheet/index.ts',
+      ),
+      'utf8',
+    );
+    expect(setup).toContain("intent.status === 'requires_payment_method'");
+    expect(setup).toContain("intent.status === 'requires_confirmation'");
+    expect(setup).toContain("intent.status === 'requires_action'");
+    expect(setup).not.toContain('worker-setup-${user.id}');
+  });
 });

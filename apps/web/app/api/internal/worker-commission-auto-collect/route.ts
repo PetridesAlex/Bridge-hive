@@ -58,6 +58,14 @@ function collectFunctionUrl(): string | null {
   return `${base.replace(/\/$/, '')}/functions/v1/collect-worker-invoice-commission`;
 }
 
+/** Collect accepts the service role or the dedicated dispatch secret. Prefer the secret: exact service-role match can fail across key formats. */
+function collectAuthorizationToken(): string | null {
+  const collectSecret = process.env.WORKER_COMMISSION_COLLECT_SECRET?.trim() ?? '';
+  if (collectSecret.length >= 16) return collectSecret;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? '';
+  return serviceKey.length > 0 ? serviceKey : null;
+}
+
 type CollectJob = {
   id: string;
   invoice_id: string;
@@ -79,7 +87,7 @@ async function processJob(
   supabase: ReturnType<typeof serviceClient>,
   job: CollectJob,
   collectUrl: string,
-  serviceKey: string,
+  collectToken: string,
 ): Promise<{ jobId: string; outcome: string }> {
   let collectBody: CollectResult = {};
   let httpStatus = 0;
@@ -88,7 +96,7 @@ async function processJob(
     const res = await fetch(collectUrl, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${serviceKey}`,
+        Authorization: `Bearer ${collectToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ invoice_id: job.invoice_id }),
@@ -191,8 +199,8 @@ async function handle(request: Request) {
   }
 
   const collectUrl = collectFunctionUrl();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!collectUrl || !serviceKey) {
+  const collectToken = collectAuthorizationToken();
+  if (!collectUrl || !collectToken) {
     return NextResponse.json({ error: 'unavailable' }, { status: 500 });
   }
 
@@ -225,7 +233,7 @@ async function handle(request: Request) {
 
     const results = [];
     for (const job of claimed) {
-      results.push(await processJob(supabase, job, collectUrl, serviceKey));
+      results.push(await processJob(supabase, job, collectUrl, collectToken));
     }
 
     return NextResponse.json({

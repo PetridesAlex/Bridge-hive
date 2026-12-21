@@ -50,19 +50,35 @@ After automatic hard decline, Stripe left the auto intent in `requires_payment_m
 | Repeated idempotent manual claim | Pass (same attempt id) |
 | Manual lease claim | Pass (`mode=manual`) |
 | SCA / `authentication_required` detection | Pass (collect returned `authentication_required`, attempt `requires_action`) |
-| Native app completion of bank authentication | **Pending** (not exercised on device) |
+| Native app completion of bank authentication | Pass on iPhone simulator + Expo Go + Test backend (see below) |
 | `WORKER_COMMISSION_COLLECT_SECRET` auth | Pass (wrong bearer → 401) |
+| Native consent, SetupIntent, and server authorization | Pass on iPhone simulator + Expo Go + Test backend |
+| Tagged invoice issued through `review_timesheet` as `charge_on_issue` | Pass on Test backend |
+| Durable runner isolated Test collection | Pass on Test backend (`requires_action`, then gates restored off) |
+| Authorization revocation makes a later invoice `manual` | Pass on iPhone simulator + Expo Go + Test backend |
+
+## Native Test e2e — iPhone simulator + Expo Go + Test backend
+
+These five passes are **iPhone 17 Pro Simulator + Expo Go + Metro + Bridge-Hive-Test**. They are not TestFlight, physical-device, or production proof. Build 17 finished from `92eafb9` and was not submitted. The current TestFlight binary is build 16 from `2ceac60`.
+
+- Disposable worker `e8404448-4e1d-4ba3-a162-9efbe319f652` completed native consent and SetupIntent. Server authorization recorded for that worker.
+- Invoice A `WCI-2026-000004` / `677ecb60-2fb0-42de-a088-33b8c70ad78d` issued by `review_timesheet`, `collection_policy=charge_on_issue`, due exactly 10 days after issue, left open with no PaymentIntent.
+- After the saved card was updated to the always-authenticate Test card `3184`, invoice B `WCI-2026-000005` / `a57d3a38-27b0-4556-9fae-6f4705028985` was issued the same way while the Test flag was temporarily on. The durable runner claimed only that fixture job and returned `requires_action`. Flag restored off immediately afterward.
+- Native Complete payment reused `pi_3Up60d3ZYSqlPZwg0junUBEi`. Stripe 3DS challenge authenticated. Settlement came from signed webhook event `evt_3Up60d3ZYSqlPZwg0RNsAhwi` (`payment_intent.succeeded` → `worker_invoice_events.payment_confirmed`). Invoice B `paid_at` `2026-12-21T12:58:14.434351+00:00`. Search found one PaymentIntent for that invoice.
+- Native withdraw set `revoked_at` `2026-12-21T12:59:43.681726+00:00`. Subsequent invoice C `WCI-2026-000006` / `9638a1a6-437b-418d-b952-c39115b95ba5` issued by `review_timesheet` with `collection_policy=manual` and no auto-collect job.
 
 ## Cleanup / flags
 
-- Tagged fixtures voided (invoice delete trigger preserved; events/attempts retained).
-- Pending auto-collect jobs on tagged fixtures marked `skipped`.
-- `is_commission_auto_collect_enabled()` left **false**.
-- `WORKER_COMMISSION_AUTO_COLLECT_CRON` left unset; not registered in `vercel.json`.
+- Earlier tagged smoke fixtures were voided (invoice delete trigger preserved; events/attempts retained).
+- The 21 Dec simulator fixtures remain on Bridge-Hive-Test: invoice A open, invoice B paid, invoice C open/`manual`.
+- No pending or processing auto-collect jobs remain.
+- Bridge-Hive-Test `platform_settings.commission_auto_collect_enabled` is **false**; `is_commission_auto_collect_enabled()` returned false on 21 Dec 2026.
+- Effective runner gate: source refuses unless `WORKER_COMMISSION_AUTO_COLLECT_CRON=1`; `vercel.json` does not register the route; the staging web env leaves that variable unset. A free local port is not the gate proof.
+- Vercel production environment variables were not re-read in this checkpoint because the Vercel CLI is logged out.
 
 ## Explicitly deferred
 
 - Production SQL on `hfnymqjrbppculcofaag`
 - Live Stripe / Live flag activation
 - Vercel production promotion / EAS / TestFlight / OTA
-- Native SCA completion UX verification
+- Production activation proposal after this Test evidence

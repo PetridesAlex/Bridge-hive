@@ -1,4 +1,5 @@
 import {
+  COMMISSION_AUTO_CONSENT_POINTS_EN,
   COMMISSION_AUTO_CONSENT_SUMMARY_EN,
   WORKER_COMMISSION_AUTO_CONSENT_SCOPE,
   WORKER_COMMISSION_AUTO_CONSENT_VERSION,
@@ -30,6 +31,7 @@ export type SetupSheetBootstrap = {
 };
 
 export const COMMISSION_AUTO_CONSENT_SUMMARY = COMMISSION_AUTO_CONSENT_SUMMARY_EN;
+export const COMMISSION_AUTO_CONSENT_POINTS = COMMISSION_AUTO_CONSENT_POINTS_EN;
 
 export async function getCommissionPaymentAuthorization(): Promise<{
   data: CommissionPaymentAuthorization | null;

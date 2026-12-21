@@ -174,13 +174,16 @@ export function resolveInvoicePaymentRecovery(input: {
   };
 }
 
-export const COMMISSION_AUTO_CONSENT_SUMMARY_EN = [
+export const COMMISSION_AUTO_CONSENT_POINTS_EN = [
   'Bridge Hive charges a 17% platform commission on approved completed work.',
   'When a commission invoice is issued, Bridge Hive may collect the exact invoice amount using your saved card.',
   'The invoice due date remains 10 calendar days from issue. A failed automatic attempt does not create a second invoice.',
   'You can update or remove your card, withdraw authorization for future automatic collection, and always pay manually from the invoice.',
   'Withdrawing authorization does not cancel amounts you already owe.',
-].join(' ');
+] as const;
+
+export const COMMISSION_AUTO_CONSENT_SUMMARY_EN =
+  COMMISSION_AUTO_CONSENT_POINTS_EN.join(' ');
 
 export const PAYMENT_METHOD_REQUIRED_CLAIM_MESSAGE =
   'Save a card and authorize automatic commission collection before accepting new shifts.';

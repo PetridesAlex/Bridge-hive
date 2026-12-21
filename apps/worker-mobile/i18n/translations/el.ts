@@ -421,7 +421,12 @@ export const el: TranslationCatalog = {
     openFullList: 'Άνοιγμα πλήρους λίστας τιμολογίων',
     paymentMethodTitle: 'Μέθοδος πληρωμής',
     paymentMethodMenu: 'Μέθοδος πληρωμής προμήθειας',
+    paymentMethodLead:
+      'Αποθηκευμένη κάρτα για τιμολόγια προμήθειας Bridge Hive. Χωριστά από τον λογαριασμό πληρωμών σας.',
     autoCollectTitle: 'Αυτόματη είσπραξη προμήθειας',
+    savedCard: 'Αποθηκευμένη κάρτα',
+    authorizedBadge: 'Εξουσιοδοτημένη',
+    cardExpires: 'Λήγει',
     authorizedForCommission: 'Εξουσιοδοτημένη για τιμολόγια προμήθειας Bridge Hive',
     updateCard: 'Ενημέρωση κάρτας',
     withdrawAuthorization: 'Ανάκληση εξουσιοδότησης αυτόματης είσπραξης',

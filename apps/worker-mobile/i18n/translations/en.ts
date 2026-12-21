@@ -419,7 +419,12 @@ export const en = {
     openFullList: 'Open full invoice list',
     paymentMethodTitle: 'Payment method',
     paymentMethodMenu: 'Commission payment method',
+    paymentMethodLead:
+      'Saved card for Bridge Hive commission invoices. Separate from your payout account.',
     autoCollectTitle: 'Automatic commission collection',
+    savedCard: 'Saved card',
+    authorizedBadge: 'Authorized',
+    cardExpires: 'Expires',
     authorizedForCommission: 'Authorized for Bridge Hive commission invoices',
     updateCard: 'Update card',
     withdrawAuthorization: 'Withdraw automatic collection authorization',

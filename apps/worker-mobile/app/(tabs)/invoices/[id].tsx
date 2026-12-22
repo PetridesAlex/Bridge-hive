@@ -26,6 +26,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -54,7 +55,13 @@ import {
 } from '@/constants/stripe';
 import { colors, shadows, spacing, typography } from '@/constants/theme';
 import { useInvoice } from '@/hooks/useInvoice';
+import { useTranslation } from '@/i18n/locale-provider';
 import { isAppReviewDemoInvoiceId } from '@/lib/app-review-demo';
+import {
+  downloadMyCommissionDocument,
+  getMyInvoiceDocumentStatus,
+  type InvoiceDocumentStatus,
+} from '@/lib/invoice-documents';
 import {
   startWorkerInvoiceCheckout,
   startWorkerInvoicePaymentSheet,
@@ -179,9 +186,13 @@ export default function InvoiceDetailScreen() {
     isPaymentSandboxTester,
     canPerformLiveMarketplaceActions,
   } = useAuth();
+  const { t } = useTranslation();
   const { invoice, loading, error, refresh } = useInvoice(id, user?.id, {
     authLoading,
   });
+  const [documents, setDocuments] = useState<InvoiceDocumentStatus | null>(null);
+  const [documentError, setDocumentError] = useState<string>();
+  const [documentBusy, setDocumentBusy] = useState(false);
   const demoInvoice = isAppReviewDemo || isAppReviewDemoInvoiceId(id);
   const sandboxBuild = isSandboxPaymentsBuild();
   const stripeConfigured = isStripePaymentsConfigured();
@@ -206,6 +217,37 @@ export default function InvoiceDetailScreen() {
       setPollTimedOut(false);
     }
   }, [invoice?.status]);
+
+  useEffect(() => {
+    if (!invoice?.id || demoInvoice) {
+      setDocuments(null);
+      return;
+    }
+    let cancelled = false;
+    void getMyInvoiceDocumentStatus(invoice.id).then((status) => {
+      if (!cancelled) setDocuments(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [demoInvoice, invoice?.id, invoice?.status]);
+
+  const openDocument = async (kind: 'invoice' | 'receipt', share: boolean) => {
+    if (!invoice?.id) return;
+    setDocumentBusy(true);
+    setDocumentError(undefined);
+    const result = await downloadMyCommissionDocument(invoice.id, kind);
+    setDocumentBusy(false);
+    if (!result.uri) {
+      setDocumentError(result.error ?? t('invoices.documentsUnavailable'));
+      return;
+    }
+    if (share) {
+      await Share.share({ url: result.uri, message: invoice.invoice_number });
+      return;
+    }
+    await Linking.openURL(result.uri);
+  };
 
   useEffect(() => {
     if (!pendingHint || !user?.id) return;
@@ -734,6 +776,84 @@ export default function InvoiceDetailScreen() {
                 />
               </View>
             </ListGroup>
+          </View>
+        ) : null}
+
+        {!demoInvoice ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>{t('invoices.documents')}</Text>
+            <ListGroup>
+              <View style={styles.groupPad}>
+                <KeyValueRow
+                  label={t('invoices.billingEmail')}
+                  value={documents?.billingEmail || user?.email || '—'}
+                />
+              </View>
+              <ListGroupSeparator />
+              <View style={styles.groupPad}>
+                <Text style={styles.noteText}>{t('invoices.billingEmailHint')}</Text>
+              </View>
+              {documents?.invoiceDelivery ? (
+                <>
+                  <ListGroupSeparator />
+                  <View style={styles.groupPad}>
+                    <KeyValueRow
+                      label={t('invoices.viewInvoicePdf')}
+                      value={
+                        documents.invoiceDelivery === 'sent'
+                          ? t('invoices.deliverySent')
+                          : documents.invoiceDelivery === 'failed' ||
+                              documents.invoiceDelivery === 'ambiguous'
+                            ? t('invoices.deliveryFailed')
+                            : t('invoices.deliveryPending')
+                      }
+                    />
+                  </View>
+                </>
+              ) : null}
+            </ListGroup>
+            {documents?.unavailable ? (
+              <Text style={styles.noteText}>{t('invoices.documentsUnavailable')}</Text>
+            ) : (
+              <View style={{ gap: spacing.sm }}>
+                <PremiumActionButton
+                  label={t('invoices.viewInvoicePdf')}
+                  loading={documentBusy}
+                  onPress={() => void openDocument('invoice', false)}
+                  icon="document-text-outline"
+                />
+                <PremiumActionButton
+                  label={t('invoices.shareDocument')}
+                  loading={documentBusy}
+                  onPress={() => void openDocument('invoice', true)}
+                  icon="share-outline"
+                />
+                <PremiumActionButton
+                  label={t('invoices.printDocument')}
+                  loading={documentBusy}
+                  onPress={() => void openDocument('invoice', false)}
+                  icon="print-outline"
+                />
+                <Text style={styles.noteText}>{t('invoices.printHint')}</Text>
+                {status === 'paid' ? (
+                  <>
+                    <PremiumActionButton
+                      label={t('invoices.viewReceiptPdf')}
+                      loading={documentBusy}
+                      onPress={() => void openDocument('receipt', false)}
+                      icon="receipt-outline"
+                    />
+                    <PremiumActionButton
+                      label={t('invoices.shareDocument')}
+                      loading={documentBusy}
+                      onPress={() => void openDocument('receipt', true)}
+                      icon="share-outline"
+                    />
+                  </>
+                ) : null}
+              </View>
+            )}
+            {documentError ? <Text style={styles.error}>{documentError}</Text> : null}
           </View>
         ) : null}
 

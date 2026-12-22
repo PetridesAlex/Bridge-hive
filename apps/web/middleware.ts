@@ -71,7 +71,9 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith('/api/internal/worker-push') ||
     pathname.startsWith('/api/internal/worker-commission-due-dates') ||
-    pathname.startsWith('/api/internal/worker-commission-auto-collect')
+    pathname.startsWith('/api/internal/worker-commission-auto-collect') ||
+    pathname.startsWith('/api/internal/worker-invoice-documents') ||
+    pathname.startsWith('/api/worker/commission-documents')
   ) {
     return supabaseResponse;
   }

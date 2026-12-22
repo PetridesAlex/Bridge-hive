@@ -158,22 +158,22 @@ describe('invoice-level payment coordination', () => {
   });
 
   it('treats repeated taps as in-flight or reconcile when intent is uncertain', () => {
-    expect(
-      canStartManualPaymentAttempt({
-        requiresDurableLease: true,
-        leaseRpcAvailable: true,
-        hasActiveLease: true,
-        leaseMode: 'manual',
-      }).reason,
-    ).toBe('attempt_in_flight');
-    expect(
-      canStartManualPaymentAttempt({
-        requiresDurableLease: true,
-        leaseRpcAvailable: true,
-        hasActiveLease: false,
-        intentStatus: 'succeeded',
-      }).reason,
-    ).toBe('intent_needs_reconciliation');
+    const inFlight = canStartManualPaymentAttempt({
+      requiresDurableLease: true,
+      leaseRpcAvailable: true,
+      hasActiveLease: true,
+      leaseMode: 'manual',
+    });
+    expect(inFlight.ok).toBe(false);
+    if (!inFlight.ok) expect(inFlight.reason).toBe('attempt_in_flight');
+    const reconcile = canStartManualPaymentAttempt({
+      requiresDurableLease: true,
+      leaseRpcAvailable: true,
+      hasActiveLease: false,
+      intentStatus: 'succeeded',
+    });
+    expect(reconcile.ok).toBe(false);
+    if (!reconcile.ok) expect(reconcile.reason).toBe('intent_needs_reconciliation');
   });
 });
 

@@ -19,8 +19,14 @@ const nextConfig: NextConfig = {
   // Monorepo: resolve workspace packages from the repo root.
   outputFileTracingRoot: path.join(__dirname, '../..'),
   outputFileTracingIncludes: {
-    '/api/worker/commission-documents/[invoiceId]/[kind]': ['./lib/documents/fonts/**'],
-    '/api/internal/worker-invoice-documents': ['./lib/documents/fonts/**'],
+    '/api/worker/commission-documents/[invoiceId]/[kind]': [
+      './lib/documents/fonts/**',
+      './lib/documents/brand/**',
+    ],
+    '/api/internal/worker-invoice-documents': [
+      './lib/documents/fonts/**',
+      './lib/documents/brand/**',
+    ],
   },
   async headers() {
     return [

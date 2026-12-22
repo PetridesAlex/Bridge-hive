@@ -85,8 +85,10 @@ describe('commission document rendering and delivery', () => {
     expect(lines).toContain('TEST SYNTHETIC ACCOUNTING FIXTURE');
     expect(lines).not.toMatch(/VAT 19|zero-rated|exempt/i);
     expect(lines).toContain('SAMPLE');
+    expect(lines).toContain('COMMISSION INVOICE');
     const pdf = Buffer.from(await renderCommissionInvoicePdf(snapshot, { watermark: 'sample' }));
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.byteLength).toBeGreaterThan(20_000);
   });
 
   it('renders EN and EL invoice and receipt emails without tracking pixels', () => {
@@ -132,6 +134,7 @@ describe('commission document rendering and delivery', () => {
       firstName: 'Example',
     });
 
+    expect(invoiceEn.html).toContain('https://bridgehive.app/brand/bridge-hive-logo-v2-180.png');
     expect(invoiceEn.subject).toBe('BridgeHive — Commission invoice SAMPLE-001');
     expect(invoiceEn.text).toContain('complete your payment');
     expect(invoiceEl.subject).toContain('Τιμολόγιο προμήθειας');
@@ -242,6 +245,7 @@ describe('commission document rendering and delivery', () => {
       .map((line) => line.text)
       .join('\n');
     expect(receiptLines).toContain('PAYMENT COMPLETED');
+    expect(receiptLines).toContain('PAYMENT RECEIPT');
     expect(receiptLines).toContain(COMMISSION_DOCUMENT_ISSUER.legalName);
     expect(receiptLines).toContain('TIN: 60418646N');
     expect(receiptLines).not.toContain('client_secret');

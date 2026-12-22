@@ -18,7 +18,7 @@ import {
   type CommissionReceiptRecord,
 } from '@bridge-hive/domain';
 
-import { renderSimplePdf } from '@/lib/documents/pdf';
+import { renderCommissionPdfLayout, type CommissionPdfLayout } from '@/lib/documents/pdf';
 
 export { COMMISSION_DOCUMENT_RACE_RULE };
 
@@ -179,11 +179,240 @@ export function commissionReceiptPdfLines(
   ];
 }
 
+function issuerLines(
+  snapshot?: Pick<
+    CommissionDocumentSnapshot,
+    'issuerAddress' | 'issuerRegistration' | 'issuerTin' | 'issuerVatNumber'
+  >,
+): string[] {
+  const address = snapshot?.issuerAddress || COMMISSION_DOCUMENT_ISSUER.address;
+  const registration = snapshot?.issuerRegistration || COMMISSION_DOCUMENT_ISSUER.registrationNumber;
+  const tin = snapshot?.issuerTin || COMMISSION_DOCUMENT_ISSUER.tin;
+  const vatNumber = snapshot?.issuerVatNumber ?? COMMISSION_DOCUMENT_ISSUER.vatNumber;
+  const addressLines = address.includes('\n')
+    ? address.split('\n').map((part) => part.trim()).filter(Boolean)
+    : address === COMMISSION_DOCUMENT_ISSUER.address
+      ? [...COMMISSION_DOCUMENT_ISSUER.addressLines]
+      : [address];
+  return [
+    ...addressLines,
+    `Company registration: ${registration}`,
+    `TIN: ${tin}`,
+    vatNumber ? `VAT number: ${vatNumber}` : 'VAT number: not recorded',
+  ];
+}
+
+function invoiceStatusLabel(status: string): string {
+  if (status === 'paid') return 'PAID';
+  if (status === 'past_due') return 'PAST DUE';
+  if (status === 'payment_processing') return 'PROCESSING';
+  if (status === 'void' || status === 'cancelled') return 'VOID';
+  return 'OPEN';
+}
+
+function invoicePaymentLines(snapshot: CommissionDocumentSnapshot): string[] {
+  if (snapshot.status === 'paid') {
+    return [
+      'This invoice has been paid. No further payment is required.',
+      'Commission payable to BridgeHive. Worker wages are paid by the organization.',
+    ];
+  }
+  if (snapshot.collectionPolicy === 'charge_on_issue') {
+    return [
+      'Saved-card authorization: collection is scheduled when the invoice is issued.',
+      'Open the invoice in BridgeHive to review the current payment status.',
+    ];
+  }
+  return [
+    'Pay this commission invoice in BridgeHive. Card payment only.',
+    'Commission payable to BridgeHive. Worker wages are paid by the organization.',
+  ];
+}
+
+export function commissionInvoicePdfLayout(
+  snapshot: CommissionDocumentSnapshot,
+  options?: { watermark?: 'sample' | 'test' | null; invoiceUrl?: string },
+): CommissionPdfLayout {
+  const locale: CommissionDocumentLocale = 'en';
+  const hours = (snapshot.approvedMinutes / 60).toFixed(2);
+  const taxNote = commissionDocumentTaxNotice({
+    taxConfigurationStatus: snapshot.taxConfigurationStatus,
+    taxLines: snapshot.taxLines,
+    currency: snapshot.currency,
+    locale,
+    testSyntheticFixture: options?.watermark === 'test' || options?.watermark === 'sample',
+  });
+  const mark = documentWatermark(options?.watermark ?? null);
+  return {
+    kind: 'invoice',
+    watermark: mark,
+    kicker: 'Healthcare workforce commission',
+    titleEl: 'ΤΙΜΟΛΟΓΙΟ',
+    titleEn: 'COMMISSION INVOICE',
+    documentNumber: snapshot.invoiceNumber,
+    issuerName: snapshot.issuerLegalName || COMMISSION_DOCUMENT_ISSUER.legalName,
+    issuerLines: issuerLines(snapshot),
+    meta: [
+      { label: 'Invoice / Αριθμός', value: snapshot.invoiceNumber },
+      { label: 'Issued / Έκδοση', value: formatDocumentDate(snapshot.issuedAt, locale) },
+      { label: 'Due / Λήξη', value: formatDocumentDate(snapshot.dueAt, locale) },
+      { label: 'Status / Κατάσταση', value: invoiceStatusLabel(snapshot.status) },
+    ],
+    parties: [
+      {
+        label: 'Bill to / Χρέωση σε',
+        lines: [
+          snapshot.workerBillingName,
+          snapshot.billingEmail,
+          'Worker commission account',
+        ],
+      },
+      {
+        label: 'Work reference / Εργασία',
+        lines: [
+          snapshot.organizationName || 'BridgeHive organization',
+          snapshot.shiftTitle || snapshot.timesheetId,
+          commissionBasisLabel(snapshot, locale),
+        ],
+      },
+    ],
+    tableHeaders: ['Description', 'Hours', 'Gross', 'Rate', 'Amount'],
+    tableAlignRight: [1, 2, 3, 4],
+    tableColumnWeights: [2.6, 0.7, 0.9, 0.7, 0.9],
+    tableRows: [
+      [
+        'Commission for approved completed work',
+        hours,
+        formatDocumentMoney(snapshot.grossAmountMinor, snapshot.currency, locale),
+        commissionRateLabel(snapshot.commissionRateBps),
+        formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale),
+      ],
+    ],
+    totals: [
+      {
+        label: 'Subtotal',
+        value: formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale),
+      },
+      {
+        label: snapshot.status === 'paid' ? 'Amount paid' : 'Amount due',
+        value: formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale),
+        emphasize: true,
+      },
+    ],
+    notes: [
+      ...taxNote,
+      `View this invoice: ${options?.invoiceUrl ?? authenticatedInvoiceUrl(snapshot.invoiceId)}`,
+    ],
+    paymentTitle: snapshot.status === 'paid' ? 'Payment completed' : 'Payment details',
+    paymentLines: invoicePaymentLines(snapshot),
+    stamp: invoiceStatusLabel(snapshot.status),
+    footer: [
+      `${COMMISSION_DOCUMENT_SUPPORT_EMAIL}  ·  ${COMMISSION_DOCUMENT_WEBSITE.replace('https://', '')}`,
+      'BridgeHive commission invoice. This document is not a wage statement.',
+    ],
+  };
+}
+
+export function commissionReceiptPdfLayout(
+  receipt: CommissionReceiptRecord,
+  options?: {
+    watermark?: 'sample' | 'test' | null;
+    snapshot?: Pick<
+      CommissionDocumentSnapshot,
+      | 'issuerLegalName'
+      | 'issuerAddress'
+      | 'issuerRegistration'
+      | 'issuerTin'
+      | 'issuerVatNumber'
+      | 'taxConfigurationStatus'
+      | 'taxLines'
+      | 'currency'
+    >;
+  },
+): CommissionPdfLayout {
+  const locale: CommissionDocumentLocale = 'en';
+  const method =
+    receipt.cardBrand && receipt.cardLast4
+      ? `${receipt.cardBrand} ending ${receipt.cardLast4}`
+      : 'Card details unavailable';
+  const taxNote = commissionDocumentTaxNotice({
+    taxConfigurationStatus: options?.snapshot?.taxConfigurationStatus ?? 'unconfigured',
+    taxLines: options?.snapshot?.taxLines ?? [],
+    currency: receipt.currency,
+    locale,
+    testSyntheticFixture: options?.watermark === 'test' || options?.watermark === 'sample',
+  });
+  const mark =
+    options?.watermark === 'sample'
+      ? 'SAMPLE — NOT A PAYMENT CONFIRMATION'
+      : documentWatermark(options?.watermark ?? null);
+  return {
+    kind: 'receipt',
+    watermark: mark,
+    kicker: 'Commission payment confirmation',
+    titleEl: 'ΑΠΟΔΕΙΞΗ',
+    titleEn: 'PAYMENT RECEIPT',
+    documentNumber: receipt.receiptNumber,
+    issuerName: options?.snapshot?.issuerLegalName || COMMISSION_DOCUMENT_ISSUER.legalName,
+    issuerLines: issuerLines(options?.snapshot),
+    meta: [
+      { label: 'Receipt / Απόδειξη', value: receipt.receiptNumber },
+      { label: 'Invoice / Τιμολόγιο', value: receipt.invoiceNumber },
+      { label: 'Paid on / Ημερομηνία', value: formatDocumentDate(receipt.paidAt, locale) },
+      { label: 'Status / Κατάσταση', value: 'PAID' },
+    ],
+    parties: [
+      {
+        label: 'Received from / Από',
+        lines: [receipt.workerBillingName, receipt.recipientEmail, 'Worker commission account'],
+      },
+      {
+        label: 'Payment / Πληρωμή',
+        lines: [method, `Reference ${receipt.paymentReference}`, 'Card payment to BridgeHive'],
+      },
+    ],
+    tableHeaders: ['Description', 'Invoice', 'Method', 'Reference', 'Amount'],
+    tableAlignRight: [4],
+    tableColumnWeights: [2.1, 1.1, 1.3, 1.2, 0.9],
+    tableRows: [
+      [
+        'Commission payment to BridgeHive',
+        receipt.invoiceNumber,
+        method,
+        receipt.paymentReference,
+        formatDocumentMoney(receipt.amountMinor, receipt.currency, locale),
+      ],
+    ],
+    totals: [
+      {
+        label: 'Amount received',
+        value: formatDocumentMoney(receipt.amountMinor, receipt.currency, locale),
+        emphasize: true,
+      },
+    ],
+    notes: [
+      ...taxNote,
+      "This receipt confirms the worker's commission payment to BridgeHive.",
+      'It is not confirmation of a wage payment to the worker or a bank payout.',
+    ],
+    paymentTitle: 'PAYMENT COMPLETED',
+    paymentLines: [
+      'No further payment is required for this invoice.',
+      `Paid on ${formatDocumentDate(receipt.paidAt, locale)} · ${method}`,
+    ],
+    stamp: 'PAID',
+    footer: [
+      `${COMMISSION_DOCUMENT_SUPPORT_EMAIL}  ·  ${COMMISSION_DOCUMENT_WEBSITE.replace('https://', '')}`,
+      'BridgeHive payment receipt. This document is not a wage statement.',
+    ],
+  };
+}
+
 export async function renderCommissionInvoicePdf(
   snapshot: CommissionDocumentSnapshot,
   options?: { watermark?: 'sample' | 'test' | null; invoiceUrl?: string },
 ): Promise<Uint8Array> {
-  return renderSimplePdf(commissionInvoicePdfLines(snapshot, options));
+  return renderCommissionPdfLayout(commissionInvoicePdfLayout(snapshot, options));
 }
 
 export async function renderCommissionReceiptPdf(
@@ -203,7 +432,7 @@ export async function renderCommissionReceiptPdf(
     >;
   },
 ): Promise<Uint8Array> {
-  return renderSimplePdf(commissionReceiptPdfLines(receipt, options));
+  return renderCommissionPdfLayout(commissionReceiptPdfLayout(receipt, options));
 }
 
 export function assertReceiptAllowed(input: {

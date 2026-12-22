@@ -27,6 +27,7 @@ const PUBLIC_PATHS = [
   '/robots.txt',
   '/sitemap.xml',
   '/manifest.webmanifest',
+  '/googleb8913c3256fb0c4a.html',
 ];
 
 export function isPublicPath(pathname: string): boolean {

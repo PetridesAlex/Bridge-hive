@@ -110,6 +110,7 @@ describe('marketing site contracts', () => {
         '/robots.txt',
         '/sitemap.xml',
         '/manifest.webmanifest',
+        '/googleb8913c3256fb0c4a.html',
       ]),
     );
     expect(src).toContain('favicon.ico|manifest\\\\.webmanifest');

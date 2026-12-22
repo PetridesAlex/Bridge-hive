@@ -159,10 +159,9 @@ export function AssignmentCard({
   ) : null;
 
   const canMessageOrg =
-    assignment.status === 'approved' &&
-    !isAppReviewDemo &&
     Boolean(user?.id) &&
-    Boolean(shift?.organization_id);
+    Boolean(shift?.organization_id) &&
+    (assignment.status === 'approved' || isAppReviewDemo);
 
   const messageCta = canMessageOrg ? (
     <Pressable
@@ -170,6 +169,10 @@ export function AssignmentCard({
       onPress={() => {
         void (async () => {
           if (!user?.id || !shift?.organization_id || messagingBusy) return;
+          if (isAppReviewDemo) {
+            router.push('/messages/00000000-0000-4000-8000-000000000006');
+            return;
+          }
           setMessagingBusy(true);
           try {
             const created = await getOrCreateConversation(

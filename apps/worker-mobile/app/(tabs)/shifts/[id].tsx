@@ -49,8 +49,14 @@ import { WORKER_ROLE_LABELS } from '@/constants/config';
 import { colors, radii, shadows, spacing, typography } from '@/constants/theme';
 import { AppReviewDemoBanner } from '@/components/review/AppReviewDemoBanner';
 import {
+  APP_REVIEW_DEMO_CONVERSATION_ID,
+  APP_REVIEW_DEMO_ENDED_SHIFT_ID,
+  APP_REVIEW_DEMO_SHIFT_ID,
+  claimAppReviewDemoShift,
+  demoAssignmentForShift,
   fetchAppReviewDemoCatalog,
   isAppReviewDemoShiftId,
+  submitAppReviewDemoHours,
   workerShiftDetailsFromDemoCatalog,
 } from '@/lib/app-review-demo';
 import { getOrCreateConversation } from '@/lib/messaging';
@@ -163,8 +169,10 @@ export default function ShiftDetailScreen() {
         setLoading(false);
         return;
       }
-      setShift(workerShiftDetailsFromDemoCatalog(catalog.data));
-      setAssignment(null);
+      setShift(workerShiftDetailsFromDemoCatalog(catalog.data, id));
+      setAssignment(
+        user?.id ? demoAssignmentForShift(catalog.data, user.id, id) : null,
+      );
       setLoading(false);
       return;
     }
@@ -232,12 +240,28 @@ export default function ShiftDetailScreen() {
   }, [shift, nowTick]);
 
   const onClaim = async () => {
-    if (!id || !canPerformLiveMarketplaceActions || claiming) return;
+    if (!id || claiming) return;
+    if (!demoShift && !canPerformLiveMarketplaceActions) return;
+    if (demoShift && id !== APP_REVIEW_DEMO_SHIFT_ID) return;
     setClaiming(true);
     setActionError(undefined);
     setActionSuccess(undefined);
     setSuccessKind(null);
     setOfferCalendar(false);
+    if (demoShift) {
+      const demoResult = await claimAppReviewDemoShift(id);
+      setClaiming(false);
+      if (demoResult.error) {
+        setActionError(demoResult.error);
+        Alert.alert(t('shifts.claimFailedTitle'), demoResult.error);
+        void refresh();
+        return;
+      }
+      setSuccessKind('claim');
+      setActionSuccess('Demonstration shift claimed. This is not a live assignment.');
+      void refresh();
+      return;
+    }
     const result = await claimShift(id);
     setClaiming(false);
     if (result.error) {
@@ -318,7 +342,9 @@ export default function ShiftDetailScreen() {
   };
 
   const onSubmitHours = async () => {
-    if (!assignment || !canPerformLiveMarketplaceActions) return;
+    if (!assignment) return;
+    if (!demoShift && !canPerformLiveMarketplaceActions) return;
+    if (demoShift && id !== APP_REVIEW_DEMO_ENDED_SHIFT_ID) return;
     const total = parseCompletedMinutes(hoursText, minutesText);
     if (total == null) {
       const message = 'Enter completed time between 1 minute and 24 hours.';
@@ -336,6 +362,22 @@ export default function ShiftDetailScreen() {
     setActionError(undefined);
     setActionSuccess(undefined);
     setSuccessKind(null);
+    if (demoShift) {
+      const demoHours = await submitAppReviewDemoHours(id!, total);
+      setActing(false);
+      if (demoHours.error) {
+        setActionError(demoHours.error);
+        Alert.alert('Timesheet error', demoHours.error);
+        return;
+      }
+      const message =
+        'Demonstration hours submitted. No live timesheet or invoice was created.';
+      setSuccessKind('hours');
+      setActionSuccess(message);
+      Alert.alert('Hours submitted', message);
+      void refresh();
+      return;
+    }
     const ts = await submitTimesheetRpc(assignment.id, total);
     setActing(false);
     if (ts.error) {
@@ -404,20 +446,29 @@ export default function ShiftDetailScreen() {
     !assignment &&
     shift.status === 'published' &&
     !openPositionsKnown;
-  const canClaim = canClaimWithAvailability({
-    liveActionsAllowed: canPerformLiveMarketplaceActions,
-    shiftPublished: shift.status === 'published',
-    alreadyAssigned: Boolean(assignment),
-    availabilityKnown: openPositionsKnown,
-    openPositions,
-  });
-  const canComplete =
-    canPerformLiveMarketplaceActions &&
-    canSubmitCompletedHours(assignment?.status) &&
-    ended;
+  const canClaim = demoShift
+    ? id === APP_REVIEW_DEMO_SHIFT_ID && !assignment
+    : canClaimWithAvailability({
+        liveActionsAllowed: canPerformLiveMarketplaceActions,
+        shiftPublished: shift.status === 'published',
+        alreadyAssigned: Boolean(assignment),
+        availabilityKnown: openPositionsKnown,
+        openPositions,
+      });
+  const canComplete = demoShift
+    ? id === APP_REVIEW_DEMO_ENDED_SHIFT_ID &&
+      canSubmitCompletedHours(assignment?.status) &&
+      ended
+    : canPerformLiveMarketplaceActions &&
+      canSubmitCompletedHours(assignment?.status) &&
+      ended;
   const enteredMinutes = parseCompletedMinutes(hoursText, minutesText);
   const claimBlockedReason = demoShift
-    ? 'Demonstration shifts cannot be claimed.'
+    ? assignment
+      ? undefined
+      : id === APP_REVIEW_DEMO_ENDED_SHIFT_ID
+        ? 'This demonstration shift is already assigned for hours review.'
+        : undefined
     : !isVerified
       ? 'Complete account verification before claiming shifts.'
       : assignment
@@ -759,7 +810,9 @@ export default function ShiftDetailScreen() {
           <AssignmentTimeline status={assignment.status} shiftEnded={ended} />
         ) : null}
 
-        {assignment?.status === 'approved' && !demoShift && user?.id ? (
+        {((assignment?.status === 'approved' && !demoShift) ||
+          (demoShift && id === APP_REVIEW_DEMO_ENDED_SHIFT_ID)) &&
+        user?.id ? (
           <View style={styles.section}>
             <PremiumActionButton
               label={t('messages.messageOrganization')}
@@ -769,6 +822,10 @@ export default function ShiftDetailScreen() {
               onPress={() => {
                 void (async () => {
                   if (!id || !user.id || messagingBusy) return;
+                  if (demoShift) {
+                    router.push(`/messages/${APP_REVIEW_DEMO_CONVERSATION_ID}`);
+                    return;
+                  }
                   setMessagingBusy(true);
                   setActionError(undefined);
                   try {

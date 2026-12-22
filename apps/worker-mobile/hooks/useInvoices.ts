@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   fetchAppReviewDemoCatalog,
-  invoiceListItemFromDemoCatalog,
+  invoiceListFromDemoCatalog,
 } from '@/lib/app-review-demo';
 import {
   getMyCommissionInvoices,
@@ -45,7 +45,7 @@ export function useInvoices(workerId?: string | null) {
           setLoadStatus('failed');
           if (invoicesRef.current.length === 0) setInvoices([]);
         } else {
-          setInvoices([invoiceListItemFromDemoCatalog(result.data, workerId)]);
+          setInvoices(invoiceListFromDemoCatalog(result.data, workerId));
           setLoadStatus('success');
         }
         return;

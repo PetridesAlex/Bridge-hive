@@ -9,5 +9,6 @@ These artifacts are **source-preserved** outside the active migration set.
 | Maps coordinates SQL | (not copied; remains on dirty primary as `042_location_coordinates.sql`) | Deferred |
 | Commission auto-collect + manual recovery | `../supabase/deferred_migrations/20261217120000_commission_auto_collect.sql` + edge/mobile/web source on `feat/commission-auto-collect-manual-retry` | Staging verified on Bridge-Hive-Test; **production migration deferred**. Evidence: `commission-auto-collect-staging-evidence.md`. Native staging profile readiness: `native-staging-bridge-hive-test-readiness.md` |
 | Commission invoice documents, receipts and emails | `../supabase/deferred_migrations/20261222120000_commission_invoice_documents.sql` | Source prepared; **migration unapplied**. Email dispatch off. Plan: `commission-invoice-documents.md` |
+| Isolated App Review demonstration access | `../supabase/deferred_migrations/20261222143000_app_review_demo_isolated_access.sql` | Source prepared; **migration unapplied**. Password reset not done. Plan: `app-review-demo-isolated-access.md` |
 
 Do not move remaining deferred packages into `supabase/migrations/` or deploy them without an explicit approval scoped to that package.

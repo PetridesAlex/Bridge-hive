@@ -61,7 +61,7 @@ export function useInvoice(
           setError(result.error ?? 'Could not load demonstration catalog.');
           if (!soft) setInvoice(null);
         } else {
-          setInvoice(invoiceListItemFromDemoCatalog(result.data, workerId));
+          setInvoice(invoiceListItemFromDemoCatalog(result.data, workerId, invoiceId));
           setError(undefined);
         }
         return;

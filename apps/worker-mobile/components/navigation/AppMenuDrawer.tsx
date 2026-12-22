@@ -316,7 +316,7 @@ export function AppMenuDrawer({ visible, onClose, firstName, roleLabel }: Props)
   const reduced = useReducedMotion();
   const { t } = useTranslation();
   const { language, setLocale } = useAppLocale();
-  const { signOut, isAppReviewDemo } = useAuth();
+  const { signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const { width } = useWindowDimensions();
   const panelWidth = Math.min(348, Math.max(288, width * 0.88));
@@ -439,7 +439,7 @@ export function AppMenuDrawer({ visible, onClose, firstName, roleLabel }: Props)
   const menuSections = buildMenuSections(t, {
     languageTrailing,
     onLanguage: openLanguageChooser,
-    showMessages: !isAppReviewDemo,
+    showMessages: true,
   });
 
   const confirmSignOut = () => {

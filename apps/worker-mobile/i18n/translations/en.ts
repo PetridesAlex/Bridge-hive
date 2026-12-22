@@ -516,6 +516,8 @@ export const en = {
     messageOrganization: 'Message organization',
     demoBlocked: 'Messages unavailable',
     demoBlockedBody: 'Demo accounts cannot access real conversations.',
+    demoSampleBody:
+      'This is an isolated demonstration conversation. Messages here never reach a live organisation.',
     loadEarlier: 'Load earlier messages',
     you: 'You',
     subtitle: 'Chats open after approved work.',

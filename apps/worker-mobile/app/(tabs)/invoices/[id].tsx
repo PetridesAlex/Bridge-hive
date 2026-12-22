@@ -56,7 +56,12 @@ import {
 import { colors, shadows, spacing, typography } from '@/constants/theme';
 import { useInvoice } from '@/hooks/useInvoice';
 import { useTranslation } from '@/i18n/locale-provider';
-import { isAppReviewDemoInvoiceId } from '@/lib/app-review-demo';
+import {
+  APP_REVIEW_DEMO_INVOICE_ID,
+  completeAppReviewDemoPayment,
+  isAppReviewDemoInvoiceId,
+} from '@/lib/app-review-demo';
+import { writeAppReviewDemoPdf } from '@/lib/app-review-demo-pdf';
 import {
   downloadMyCommissionDocument,
   getMyInvoiceDocumentStatus,
@@ -219,8 +224,19 @@ export default function InvoiceDetailScreen() {
   }, [invoice?.status]);
 
   useEffect(() => {
-    if (!invoice?.id || demoInvoice) {
+    if (!invoice?.id) {
       setDocuments(null);
+      return;
+    }
+    if (demoInvoice) {
+      setDocuments({
+        billingEmail: user?.email ?? null,
+        receiptAvailable: invoice.status === 'paid',
+        receiptNumber: invoice.status === 'paid' ? 'DEMO-RCP-001' : null,
+        invoiceDelivery: null,
+        receiptDelivery: null,
+        unavailable: false,
+      });
       return;
     }
     let cancelled = false;
@@ -230,13 +246,15 @@ export default function InvoiceDetailScreen() {
     return () => {
       cancelled = true;
     };
-  }, [demoInvoice, invoice?.id, invoice?.status]);
+  }, [demoInvoice, invoice?.id, invoice?.status, user?.email]);
 
   const openDocument = async (kind: 'invoice' | 'receipt', share: boolean) => {
     if (!invoice?.id) return;
     setDocumentBusy(true);
     setDocumentError(undefined);
-    const result = await downloadMyCommissionDocument(invoice.id, kind);
+    const result = demoInvoice
+      ? await writeAppReviewDemoPdf(kind, invoice.id, invoice.invoice_number)
+      : await downloadMyCommissionDocument(invoice.id, kind);
     setDocumentBusy(false);
     if (!result.uri) {
       setDocumentError(result.error ?? t('invoices.documentsUnavailable'));
@@ -427,6 +445,19 @@ export default function InvoiceDetailScreen() {
   };
 
   const onPay = async () => {
+    if (demoInvoice) {
+      if (!invoice || invoice.id !== APP_REVIEW_DEMO_INVOICE_ID) return;
+      setPaying(true);
+      setPayError(undefined);
+      const result = await completeAppReviewDemoPayment(invoice.id);
+      setPaying(false);
+      if (result.error) {
+        setPayError(result.error);
+        return;
+      }
+      await refresh();
+      return;
+    }
     if (Platform.OS === 'web' || !stripeConfigured) {
       await onPayWithHostedCheckout();
       return;
@@ -498,11 +529,11 @@ export default function InvoiceDetailScreen() {
   const isSandboxInvoice = Boolean(
     invoice.is_sandbox || invoice.label === 'TEST' || sandboxBuild,
   );
-  const payable = sandboxBuild
-    ? isPaymentSandboxTester &&
-      !isAppReviewDemo &&
-      isWorkerInvoicePayable(status)
-    : canPerformLiveMarketplaceActions && isWorkerInvoicePayable(status);
+  const payable = demoInvoice
+    ? invoice.id === APP_REVIEW_DEMO_INVOICE_ID && isWorkerInvoicePayable(status)
+    : sandboxBuild
+      ? isPaymentSandboxTester && isWorkerInvoicePayable(status)
+      : canPerformLiveMarketplaceActions && isWorkerInvoicePayable(status);
   const showPendingBanner =
     (uiState === 'payment_confirmation_pending' ||
       (pendingHint && status !== 'paid' && pollTimedOut)) &&
@@ -515,8 +546,9 @@ export default function InvoiceDetailScreen() {
     failureClass,
     amountLabel,
   });
-  const payLabel =
-    recovery.ctaLabel ?? `Pay invoice · ${amountLabel}`;
+  const payLabel = demoInvoice
+    ? `Complete demonstration payment · ${amountLabel}`
+    : recovery.ctaLabel ?? `Pay invoice · ${amountLabel}`;
   const grossLabel = formatMoney(invoice.gross_amount_minor, invoice.currency);
   const rateBps = invoice.commission_rate_bps;
   const rateLabel =
@@ -591,7 +623,7 @@ export default function InvoiceDetailScreen() {
           <Banner
             variant="info"
             title="APP REVIEW DEMO — NOT A REAL INVOICE"
-            body="Checkout and payment are disabled on demonstration accounts."
+            body="This is a demonstration invoice. Completing payment records no card and no charge."
           />
         ) : null}
         {isSandboxInvoice && !demoInvoice ? (
@@ -779,8 +811,7 @@ export default function InvoiceDetailScreen() {
           </View>
         ) : null}
 
-        {!demoInvoice ? (
-          <View style={styles.section}>
+        <View style={styles.section}>
             <Text style={styles.sectionLabel}>{t('invoices.documents')}</Text>
             <ListGroup>
               <View style={styles.groupPad}>
@@ -854,8 +885,12 @@ export default function InvoiceDetailScreen() {
               </View>
             )}
             {documentError ? <Text style={styles.error}>{documentError}</Text> : null}
+            {demoInvoice ? (
+              <Text style={styles.noteText}>
+                Demonstration PDF only. This file is not a real invoice or receipt.
+              </Text>
+            ) : null}
           </View>
-        ) : null}
 
         <Pressable
           style={styles.helpRow}

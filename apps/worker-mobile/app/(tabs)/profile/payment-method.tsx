@@ -37,6 +37,12 @@ import {
   type CommissionPaymentAuthorization,
 } from '@/lib/payment-authorization';
 import { useStripe } from '@/lib/stripe-native';
+import {
+  fetchAppReviewDemoCatalog,
+  saveAppReviewDemoPaymentMethod,
+} from '@/lib/app-review-demo';
+import { AppReviewDemoBanner } from '@/components/review/AppReviewDemoBanner';
+import { Banner } from '@/components/ui/Banner';
 import { useAuth } from '@/providers/AuthProvider';
 
 function formatExpiry(month?: number | null, year?: number | null) {
@@ -72,6 +78,27 @@ export default function PaymentMethodScreen() {
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(undefined);
+    if (isAppReviewDemo) {
+      const catalog = await fetchAppReviewDemoCatalog();
+      setLoading(false);
+      if (catalog.error || !catalog.data?.payment_method) {
+        setError(catalog.error ?? 'Could not load the demonstration payment method.');
+        return;
+      }
+      const demo = catalog.data.payment_method;
+      setAuthz({
+        consentVersion: 'demonstration',
+        scope: 'demonstration',
+        authorizedAt: demo.saved ? new Date().toISOString() : null,
+        revokedAt: null,
+        cardBrand: demo.saved ? demo.brand : null,
+        cardLast4: demo.saved ? demo.last4 : null,
+        cardExpMonth: demo.saved ? demo.exp_month : null,
+        cardExpYear: demo.saved ? demo.exp_year : null,
+        hasActiveAuthorization: false,
+      });
+      return;
+    }
     const result = await getCommissionPaymentAuthorization();
     setLoading(false);
     if (result.error) {
@@ -80,7 +107,7 @@ export default function PaymentMethodScreen() {
     }
     setAuthz(result.data);
     setAuthorizeChecked(Boolean(result.data?.hasActiveAuthorization));
-  }, []);
+  }, [isAppReviewDemo]);
 
   useFocusEffect(
     useCallback(() => {
@@ -90,7 +117,15 @@ export default function PaymentMethodScreen() {
 
   const onSaveCard = async () => {
     if (isAppReviewDemo) {
-      setError('Demonstration accounts cannot save live payment methods.');
+      setBusy(true);
+      setError(undefined);
+      const result = await saveAppReviewDemoPaymentMethod();
+      setBusy(false);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      await refresh();
       return;
     }
     if (!canPerformLiveMarketplaceActions || !stripeConfigured) {
@@ -185,6 +220,43 @@ export default function PaymentMethodScreen() {
 
       {loading ? (
         <ActivityIndicator color={colors.navy} style={{ marginTop: spacing.xl }} />
+      ) : isAppReviewDemo ? (
+        <View style={styles.body}>
+          <AppReviewDemoBanner />
+          <Banner
+            variant="info"
+            title="DEMONSTRATION — NOT A REAL CARD"
+            body="This screen shows a sample payment-method flow. Saving it does not store a real card, create a Stripe authorization, or allow a live charge."
+          />
+          {authz?.cardLast4 ? (
+            <View style={styles.card}>
+              <Text style={styles.sectionTitle}>Demonstration card</Text>
+              <Text style={styles.cardHint}>
+                {formatCardLabel({
+                  cardBrand: authz.cardBrand,
+                  cardLast4: authz.cardLast4,
+                })}
+              </Text>
+              <Text style={styles.cardHint}>
+                Labelled demonstration only. This is not a saved payment authorization.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.card}>
+              <Text style={styles.sectionTitle}>Save demonstration payment method</Text>
+              <Text style={styles.cardHint}>
+                No card number is collected. No SetupIntent is created.
+              </Text>
+              <PremiumActionButton
+                label="Save demonstration payment method"
+                loading={busy}
+                onPress={() => void onSaveCard()}
+                icon="card-outline"
+              />
+            </View>
+          )}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+        </View>
       ) : (
         <View style={styles.body}>
           {authz?.hasActiveAuthorization ? (

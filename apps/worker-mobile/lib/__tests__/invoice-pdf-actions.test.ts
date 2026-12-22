@@ -64,6 +64,12 @@ describe('invoice PDF actions', () => {
     expect(invoicePdfFilename('receipt', 'DEMO-INV-001', 'DEMO-RCP-001')).toBe(
       'DEMO-RCP-001.pdf',
     );
+    expect(invoicePdfFilename('invoice', 'BH-INV-1000')).toBe('BH-INV-1000.pdf');
+    expect(invoicePdfFilename('invoice', 'TEST-BH-INV-1000')).toBe('TEST-BH-INV-1000.pdf');
+    expect(invoicePdfFilename('invoice', 'WCI-2026-000002')).toBe('WCI-2026-000002.pdf');
+    expect(invoicePdfFilename('receipt', 'BH-INV-1000', 'WCR-2026-000001')).toBe(
+      'WCR-2026-000001.pdf',
+    );
   });
 
   it('rewrites a cached source PDF to a named application/pdf file', async () => {

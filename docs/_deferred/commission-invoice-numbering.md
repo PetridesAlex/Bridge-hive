@@ -1,10 +1,11 @@
 # Commission invoice numbering
 
-**Status:** source prepared. Migration is deferred and unapplied.  
-**Do not apply** `supabase/deferred_migrations/20261222223000_commission_invoice_numbering.sql` without explicit approval.  
+**Status:** applied to Bridge-Hive-Test `egtpiprwqgmkogthkmew` only. Production remains unapplied.  
+**Do not apply** `supabase/deferred_migrations/20261222223000_commission_invoice_numbering.sql` to production without explicit approval.  
 **Do not apply numbering changes to production** as part of Test verification.  
 **Do not run a database push.**  
-**No native rebuild is required.** Mobile, admin, PDFs, emails, receipts and Stripe metadata already render the stored `invoice_number`.
+**No native rebuild is required.** Mobile, admin, PDFs, emails, receipts and Stripe metadata already render the stored `invoice_number`.  
+**Test evidence:** `commission-invoice-numbering-test-evidence.md`.
 
 ## Series
 
@@ -20,7 +21,7 @@
 
 Allocation is atomic and unique. It is not gapless. A rolled-back issuance, a failed insert after allocation, or a concurrent retry that loses the timesheet unique race can consume a number that is never shown. Paid and voided invoices keep their number. Issued numbers are never recycled.
 
-## Test-only verification plan (not executed)
+## Test-only verification plan (executed 23 Dec 2026)
 
 Target: Bridge-Hive-Test `egtpiprwqgmkogthkmew` only. Keep collection flags off. Do not create a Live charge. Do not apply this package to production `hfnymqjrbppculcofaag`.
 

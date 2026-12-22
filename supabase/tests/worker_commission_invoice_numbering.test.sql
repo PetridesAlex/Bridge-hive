@@ -1,6 +1,9 @@
 -- worker_commission_invoice_numbering.test.sql
 -- Requires deferred package 20261222223000_commission_invoice_numbering.sql.
 -- Apply that package on the test database before running this file.
+-- Hosted runners that cannot follow \ir should skip that include after the
+-- package is already applied. Roll the transaction back so series counters
+-- and fixture rows are not left behind.
 -- Does not backfill or renumber historical invoices.
 
 begin;
@@ -280,6 +283,7 @@ select throws_ok(
     )
   $$,
   '23505',
+  'duplicate key value violates unique constraint "worker_commission_invoices_number_unique"',
   '18. issued numbers are unique and never recycled'
 );
 

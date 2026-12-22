@@ -427,6 +427,36 @@ export function messagesFromDemoPayload(
   });
 }
 
+type AppReviewDemoCatalogListener = () => void;
+
+const appReviewDemoCatalogListeners = new Set<AppReviewDemoCatalogListener>();
+let publishedAppReviewDemoCatalog: AppReviewDemoCatalog | null = null;
+
+export function getPublishedAppReviewDemoCatalog(): AppReviewDemoCatalog | null {
+  return publishedAppReviewDemoCatalog;
+}
+
+export function publishAppReviewDemoCatalog(catalog: AppReviewDemoCatalog): void {
+  publishedAppReviewDemoCatalog = catalog;
+  for (const listener of appReviewDemoCatalogListeners) {
+    listener();
+  }
+}
+
+export function subscribeAppReviewDemoCatalog(
+  listener: AppReviewDemoCatalogListener,
+): () => void {
+  appReviewDemoCatalogListeners.add(listener);
+  return () => {
+    appReviewDemoCatalogListeners.delete(listener);
+  };
+}
+
+export function resetPublishedAppReviewDemoCatalogForTests(): void {
+  publishedAppReviewDemoCatalog = null;
+  appReviewDemoCatalogListeners.clear();
+}
+
 async function demoRpc<T>(
   name: string,
   args?: Record<string, unknown>,
@@ -458,9 +488,13 @@ export async function submitAppReviewDemoHours(shiftId: string, minutes: number)
 }
 
 export async function completeAppReviewDemoPayment(invoiceId: string) {
-  return demoRpc<AppReviewDemoCatalog>('complete_app_review_demo_payment', {
+  const result = await demoRpc<AppReviewDemoCatalog>('complete_app_review_demo_payment', {
     p_invoice_id: invoiceId,
   });
+  if (result.data && !result.error) {
+    publishAppReviewDemoCatalog(result.data);
+  }
+  return result;
 }
 
 export async function saveAppReviewDemoPaymentMethod() {

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   fetchAppReviewDemoCatalog,
+  getPublishedAppReviewDemoCatalog,
   invoiceListItemFromDemoCatalog,
   isAppReviewDemoInvoiceId,
+  subscribeAppReviewDemoCatalog,
 } from '@/lib/app-review-demo';
 import {
   getMyCommissionInvoice,
@@ -90,6 +92,23 @@ export function useInvoice(
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!isAppReviewDemo || !invoiceId || !workerId || !isAppReviewDemoInvoiceId(invoiceId)) {
+      return;
+    }
+    return subscribeAppReviewDemoCatalog(() => {
+      const published = getPublishedAppReviewDemoCatalog();
+      if (published) {
+        setInvoice(invoiceListItemFromDemoCatalog(published, workerId, invoiceId));
+        setError(undefined);
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
+      void refresh();
+    });
+  }, [invoiceId, isAppReviewDemo, refresh, workerId]);
 
   return { invoice, loading, refreshing, error, refresh };
 }

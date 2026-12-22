@@ -26,7 +26,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -61,12 +60,16 @@ import {
   completeAppReviewDemoPayment,
   isAppReviewDemoInvoiceId,
 } from '@/lib/app-review-demo';
-import { writeAppReviewDemoPdf } from '@/lib/app-review-demo-pdf';
 import {
-  downloadMyCommissionDocument,
   getMyInvoiceDocumentStatus,
   type InvoiceDocumentStatus,
 } from '@/lib/invoice-documents';
+import {
+  prepareInvoicePdfFile,
+  runInvoicePdfAction,
+  type InvoicePdfAction,
+  type InvoicePdfKind,
+} from '@/lib/invoice-pdf-actions';
 import {
   startWorkerInvoiceCheckout,
   startWorkerInvoicePaymentSheet,
@@ -248,23 +251,38 @@ export default function InvoiceDetailScreen() {
     };
   }, [demoInvoice, invoice?.id, invoice?.status, user?.email]);
 
-  const openDocument = async (kind: 'invoice' | 'receipt', share: boolean) => {
+  const openDocument = async (kind: InvoicePdfKind, action: InvoicePdfAction) => {
     if (!invoice?.id) return;
     setDocumentBusy(true);
     setDocumentError(undefined);
-    const result = demoInvoice
-      ? await writeAppReviewDemoPdf(kind, invoice.id, invoice.invoice_number)
-      : await downloadMyCommissionDocument(invoice.id, kind);
+    const prepared = await prepareInvoicePdfFile({
+      kind,
+      invoiceId: invoice.id,
+      invoiceNumber: invoice.invoice_number,
+      receiptNumber: documents?.receiptNumber,
+      demo: demoInvoice,
+    });
+    if (!prepared.file) {
+      setDocumentBusy(false);
+      setDocumentError(prepared.error ?? t('invoices.documentMissing'));
+      return;
+    }
+    const result = await runInvoicePdfAction(action, prepared.file, {
+      missingFile: t('invoices.documentMissing'),
+      invalidPdf: t('invoices.documentInvalid'),
+      viewerUnavailable: t('invoices.documentViewerUnavailable'),
+      shareUnavailable: t('invoices.documentShareUnavailable'),
+      printFallback: t('invoices.documentPrintFallback'),
+      actionFailed: t('invoices.documentActionFailed'),
+    });
     setDocumentBusy(false);
-    if (!result.uri) {
-      setDocumentError(result.error ?? t('invoices.documentsUnavailable'));
+    if (result.error) {
+      setDocumentError(result.error);
       return;
     }
-    if (share) {
-      await Share.share({ url: result.uri, message: invoice.invoice_number });
-      return;
+    if (result.notice) {
+      setDocumentError(result.notice);
     }
-    await Linking.openURL(result.uri);
   };
 
   useEffect(() => {
@@ -850,19 +868,19 @@ export default function InvoiceDetailScreen() {
                 <PremiumActionButton
                   label={t('invoices.viewInvoicePdf')}
                   loading={documentBusy}
-                  onPress={() => void openDocument('invoice', false)}
+                  onPress={() => void openDocument('invoice', 'view')}
                   icon="document-text-outline"
                 />
                 <PremiumActionButton
                   label={t('invoices.shareDocument')}
                   loading={documentBusy}
-                  onPress={() => void openDocument('invoice', true)}
+                  onPress={() => void openDocument('invoice', 'share')}
                   icon="share-outline"
                 />
                 <PremiumActionButton
                   label={t('invoices.printDocument')}
                   loading={documentBusy}
-                  onPress={() => void openDocument('invoice', false)}
+                  onPress={() => void openDocument('invoice', 'print')}
                   icon="print-outline"
                 />
                 <Text style={styles.noteText}>{t('invoices.printHint')}</Text>
@@ -871,14 +889,20 @@ export default function InvoiceDetailScreen() {
                     <PremiumActionButton
                       label={t('invoices.viewReceiptPdf')}
                       loading={documentBusy}
-                      onPress={() => void openDocument('receipt', false)}
+                      onPress={() => void openDocument('receipt', 'view')}
                       icon="receipt-outline"
                     />
                     <PremiumActionButton
                       label={t('invoices.shareDocument')}
                       loading={documentBusy}
-                      onPress={() => void openDocument('receipt', true)}
+                      onPress={() => void openDocument('receipt', 'share')}
                       icon="share-outline"
+                    />
+                    <PremiumActionButton
+                      label={t('invoices.printDocument')}
+                      loading={documentBusy}
+                      onPress={() => void openDocument('receipt', 'print')}
+                      icon="print-outline"
                     />
                   </>
                 ) : null}

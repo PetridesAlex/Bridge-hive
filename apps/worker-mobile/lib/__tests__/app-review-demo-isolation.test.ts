@@ -27,9 +27,12 @@ describe('isolated app review access', () => {
   it('uses demonstration payment and document paths instead of Stripe or live PDFs', () => {
     const invoice = source('apps/worker-mobile/app/(tabs)/invoices/[id].tsx');
     const payment = source('apps/worker-mobile/app/(tabs)/profile/payment-method.tsx');
+    const pdfActions = source('apps/worker-mobile/lib/invoice-pdf-actions.ts');
     expect(invoice).toContain('completeAppReviewDemoPayment');
-    expect(invoice).toContain('writeAppReviewDemoPdf');
+    expect(invoice).toContain('prepareInvoicePdfFile');
     expect(invoice).toContain('Complete demonstration payment');
+    expect(pdfActions).toContain('writeAppReviewDemoPdf');
+    expect(pdfActions).toContain('downloadMyCommissionDocument');
     expect(payment).toContain('saveAppReviewDemoPaymentMethod');
     expect(payment).toContain('NOT A REAL CARD');
     expect(payment).toContain('not a saved payment authorization');

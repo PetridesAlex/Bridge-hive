@@ -7,6 +7,11 @@ import {
   documentEmailDispatchRefusalReason,
 } from '@/lib/documents/delivery';
 import { parseDocumentTaxLines } from '@/lib/documents/commission-documents';
+import {
+  applyRecipientOverride,
+  parseDispatchInvoiceId,
+  resolveDocumentDispatchScope,
+} from '@/lib/documents/targeted-dispatch';
 import { createServiceRoleClient } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
@@ -25,6 +30,71 @@ function authorized(request: Request): boolean {
   });
 }
 
+type DeliveryRow = Record<string, string>;
+
+type QueryResult = {
+  data: DeliveryRow[] | Record<string, unknown> | null;
+  error: { message: string } | null;
+};
+
+type FilterBuilder = Promise<QueryResult> & {
+  eq: (column: string, value: string) => FilterBuilder;
+  in: (column: string, values: string[]) => FilterBuilder;
+  lt: (column: string, value: number) => FilterBuilder;
+  neq: (column: string, value: string) => FilterBuilder;
+  select: (columns: string) => FilterBuilder;
+  maybeSingle: () => Promise<{ data: Record<string, unknown> | null }>;
+};
+
+type AdminClient = {
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ data: DeliveryRow[] | null; error: { message: string } | null }>;
+  from: (table: string) => {
+    select: (columns: string) => FilterBuilder;
+    update: (values: Record<string, unknown>) => FilterBuilder;
+  };
+};
+
+async function claimTargetedDeliveries(
+  admin: AdminClient,
+  invoiceId: string,
+): Promise<{ data: DeliveryRow[] | null; error: { message: string } | null }> {
+  const pending = await admin
+    .from('worker_commission_document_deliveries')
+    .select('*')
+    .eq('invoice_id', invoiceId)
+    .in('status', ['pending', 'failed'])
+    .lt('attempt_count', 8)
+    .neq('recipient_email', 'missing-verified-email');
+  if (pending.error) {
+    return { data: null, error: pending.error };
+  }
+  const pendingRows = Array.isArray(pending.data) ? pending.data : [];
+  if (pendingRows.length === 0) return { data: [], error: null };
+
+  const claimed: DeliveryRow[] = [];
+  for (const row of pendingRows) {
+    const nextAttempt = Number(row.attempt_count ?? 0) + 1;
+    const updated = await admin
+      .from('worker_commission_document_deliveries')
+      .update({
+        status: 'sending',
+        attempt_count: nextAttempt,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', String(row.id))
+      .in('status', ['pending', 'failed'])
+      .select('*');
+    if (updated.error) {
+      return { data: null, error: updated.error };
+    }
+    if (Array.isArray(updated.data)) claimed.push(...updated.data);
+  }
+  return { data: claimed, error: null };
+}
+
 export async function POST(request: Request) {
   if (!authorized(request)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -34,39 +104,41 @@ export async function POST(request: Request) {
     return NextResponse.json({ enabled: false, reason: refusal });
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
-  if (supabaseUrl.includes('hfnymqjrbppculcofaag')) {
-    return NextResponse.json({
-      enabled: false,
-      reason: 'production_issuance_blocked_pending_accounting_configuration',
-    });
+  const url = new URL(request.url);
+  const body = (await request.json().catch(() => ({}))) as { invoiceId?: unknown };
+  const invoiceId =
+    parseDispatchInvoiceId(body.invoiceId) ??
+    parseDispatchInvoiceId(url.searchParams.get('invoiceId'));
+  const scope = resolveDocumentDispatchScope({
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+    invoiceId,
+    overrideTo: process.env.WORKER_INVOICE_DOCUMENT_EMAIL_OVERRIDE_TO,
+    targetInvoiceId: process.env.WORKER_INVOICE_DOCUMENT_EMAIL_TARGET_INVOICE_ID,
+  });
+  if (!scope.ok) {
+    return NextResponse.json(
+      { enabled: false, reason: scope.error },
+      { status: scope.status },
+    );
   }
 
-  const admin = createServiceRoleClient() as unknown as {
-    rpc: (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => Promise<{ data: Array<Record<string, string>> | null; error: { message: string } | null }>;
-    from: (table: string) => {
-      select: (columns: string) => {
-        eq: (column: string, value: string) => {
-          maybeSingle: () => Promise<{ data: Record<string, unknown> | null }>;
-        };
-      };
-      update: (values: Record<string, unknown>) => {
-        eq: (column: string, value: string) => Promise<unknown>;
-      };
-    };
-  };
-  const { data: jobs, error } = await admin.rpc('claim_worker_commission_document_deliveries', {
-    p_limit: 10,
-  });
-  if (error) {
+  const admin = createServiceRoleClient() as unknown as AdminClient;
+  const claimed =
+    scope.mode === 'targeted'
+      ? await claimTargetedDeliveries(admin, scope.invoiceId)
+      : await admin.rpc('claim_worker_commission_document_deliveries', {
+          p_limit: 10,
+        });
+  if (claimed.error) {
     return NextResponse.json({ error: 'documents_unavailable' }, { status: 503 });
   }
 
   const results = [];
-  for (const job of jobs ?? []) {
+  for (const job of claimed.data ?? []) {
+    if (scope.mode === 'targeted' && job.invoice_id !== scope.invoiceId) {
+      results.push({ id: job.id, status: 'skipped_invoice_mismatch' });
+      continue;
+    }
     const { data: snapshot } = await admin
       .from('worker_commission_document_snapshots')
       .select('*')
@@ -92,12 +164,17 @@ export async function POST(request: Request) {
       continue;
     }
 
+    const recipientEmail = applyRecipientOverride(
+      String(job.recipient_email),
+      scope.mode === 'targeted' ? scope.recipientOverride : null,
+    );
+
     const status = await dispatchCommissionDocumentDelivery(
       {
         id: job.id,
         invoiceId: job.invoice_id,
         kind: job.kind === 'payment_completed' ? 'payment_completed' : 'invoice_issued',
-        recipientEmail: String(job.recipient_email),
+        recipientEmail,
         locale: job.locale === 'el' ? 'el' : 'en',
         idempotencyKey: String(job.idempotency_key),
         snapshot: {
@@ -135,7 +212,7 @@ export async function POST(request: Request) {
               invoiceId: String(receipt.invoice_id),
               invoiceNumber: String(receipt.invoice_number),
               workerBillingName: String(snapshot.worker_billing_name),
-              recipientEmail: String(job.recipient_email),
+              recipientEmail,
               amountMinor: Number(receipt.amount_minor),
               currency: String(receipt.currency),
               paidAt: String(receipt.paid_at),
@@ -174,5 +251,11 @@ export async function POST(request: Request) {
     results.push({ id: job.id, status });
   }
 
-  return NextResponse.json({ enabled: true, claimed: results.length, results });
+  return NextResponse.json({
+    enabled: true,
+    claimed: results.length,
+    targetedInvoiceId: scope.mode === 'targeted' ? scope.invoiceId : null,
+    recipientOverride: scope.mode === 'targeted' ? scope.recipientOverride : null,
+    results,
+  });
 }

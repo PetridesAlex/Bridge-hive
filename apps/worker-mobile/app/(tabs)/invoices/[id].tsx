@@ -255,33 +255,37 @@ export default function InvoiceDetailScreen() {
     if (!invoice?.id) return;
     setDocumentBusy(true);
     setDocumentError(undefined);
-    const prepared = await prepareInvoicePdfFile({
-      kind,
-      invoiceId: invoice.id,
-      invoiceNumber: invoice.invoice_number,
-      receiptNumber: documents?.receiptNumber,
-      demo: demoInvoice,
-    });
-    if (!prepared.file) {
+    try {
+      const prepared = await prepareInvoicePdfFile({
+        kind,
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoice_number,
+        receiptNumber: documents?.receiptNumber,
+        demo: demoInvoice,
+      });
+      if (!prepared.file) {
+        setDocumentError(prepared.error ?? t('invoices.documentMissing'));
+        return;
+      }
+      const result = await runInvoicePdfAction(action, prepared.file, {
+        missingFile: t('invoices.documentMissing'),
+        invalidPdf: t('invoices.documentInvalid'),
+        viewerUnavailable: t('invoices.documentViewerUnavailable'),
+        shareUnavailable: t('invoices.documentShareUnavailable'),
+        printFallback: t('invoices.documentPrintFallback'),
+        actionFailed: t('invoices.documentActionFailed'),
+      });
+      if (result.error) {
+        setDocumentError(result.error);
+        return;
+      }
+      if (result.notice) {
+        setDocumentError(result.notice);
+      }
+    } catch {
+      setDocumentError(t('invoices.documentActionFailed'));
+    } finally {
       setDocumentBusy(false);
-      setDocumentError(prepared.error ?? t('invoices.documentMissing'));
-      return;
-    }
-    const result = await runInvoicePdfAction(action, prepared.file, {
-      missingFile: t('invoices.documentMissing'),
-      invalidPdf: t('invoices.documentInvalid'),
-      viewerUnavailable: t('invoices.documentViewerUnavailable'),
-      shareUnavailable: t('invoices.documentShareUnavailable'),
-      printFallback: t('invoices.documentPrintFallback'),
-      actionFailed: t('invoices.documentActionFailed'),
-    });
-    setDocumentBusy(false);
-    if (result.error) {
-      setDocumentError(result.error);
-      return;
-    }
-    if (result.notice) {
-      setDocumentError(result.notice);
     }
   };
 

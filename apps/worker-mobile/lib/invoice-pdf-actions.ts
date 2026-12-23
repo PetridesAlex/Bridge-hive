@@ -198,6 +198,30 @@ export async function shareInvoicePdf(
   }
 }
 
+/** Confirmed expo-print 15.0.8 iOS cancellation from UIPrintInteractionController. */
+export const EXPO_PRINT_INCOMPLETE_CODE = 'ERR_PRINT_INCOMPLETE';
+export const EXPO_PRINT_INCOMPLETE_MESSAGE = 'Printing did not complete';
+
+function printErrorCode(error: unknown): string {
+  if (!error || typeof error !== 'object' || !('code' in error)) return '';
+  return String((error as { code?: unknown }).code ?? '');
+}
+
+function printErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return String((error as { message?: unknown }).message ?? '');
+  }
+  return typeof error === 'string' ? error : '';
+}
+
+export function isInvoicePrintCancellation(error: unknown): boolean {
+  return (
+    printErrorCode(error) === EXPO_PRINT_INCOMPLETE_CODE ||
+    printErrorMessage(error).includes(EXPO_PRINT_INCOMPLETE_MESSAGE)
+  );
+}
+
 export async function printInvoicePdf(
   file: PreparedInvoicePdf,
   messages: InvoicePdfMessages,
@@ -208,7 +232,10 @@ export async function printInvoicePdf(
     }
     await Print.printAsync({ uri: file.uri });
     return {};
-  } catch {
+  } catch (error) {
+    if (isInvoicePrintCancellation(error)) {
+      return {};
+    }
     const fallback = await viewInvoicePdf(file, messages);
     if (fallback.error) {
       return { error: messages.actionFailed };

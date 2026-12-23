@@ -15,16 +15,21 @@ import path from 'node:path';
 
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
+import * as Linking from 'expo-linking';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
 import { writeAppReviewDemoPdf } from '@/lib/app-review-demo-pdf';
 import { downloadMyCommissionDocument } from '@/lib/invoice-documents';
+
 import {
   ANDROID_FLAG_GRANT_READ_URI_PERMISSION,
   ANDROID_VIEW_ACTION,
+  EXPO_PRINT_INCOMPLETE_CODE,
+  EXPO_PRINT_INCOMPLETE_MESSAGE,
   INVOICE_PDF_MIME,
   invoicePdfFilename,
+  isInvoicePrintCancellation,
   prepareInvoicePdfFile,
   printInvoicePdf,
   shareInvoicePdf,
@@ -149,6 +154,66 @@ describe('invoice PDF actions', () => {
     );
     expect(fallback.notice).toBe('fallback');
     expect(IntentLauncher.startActivityAsync).toHaveBeenCalled();
+  });
+
+  it('treats only the confirmed expo-print incomplete error as cancellation', () => {
+    const cancelled = Object.assign(new Error(EXPO_PRINT_INCOMPLETE_MESSAGE), {
+      code: EXPO_PRINT_INCOMPLETE_CODE,
+    });
+    expect(isInvoicePrintCancellation(cancelled)).toBe(true);
+    expect(isInvoicePrintCancellation(new Error(EXPO_PRINT_INCOMPLETE_MESSAGE))).toBe(true);
+    expect(isInvoicePrintCancellation(new Error('no printer'))).toBe(false);
+    expect(isInvoicePrintCancellation(new Error('cancelled'))).toBe(false);
+    expect(
+      isInvoicePrintCancellation(
+        Object.assign(new Error('Printing job encountered an error: offline'), {
+          code: 'ERR_PRINTING_JOB_FAILED',
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it('stays quiet when invoice or receipt printing is cancelled', async () => {
+    const cancelled = Object.assign(new Error(EXPO_PRINT_INCOMPLETE_MESSAGE), {
+      code: EXPO_PRINT_INCOMPLETE_CODE,
+    });
+    (Print.printAsync as jest.Mock).mockRejectedValueOnce(cancelled);
+    await expect(
+      printInvoicePdf(
+        { uri: 'file:///cache/TEST-BH-INV-1006.pdf', filename: 'TEST-BH-INV-1006.pdf' },
+        messages,
+      ),
+    ).resolves.toEqual({});
+    expect(IntentLauncher.startActivityAsync).not.toHaveBeenCalled();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+
+    (Print.printAsync as jest.Mock).mockRejectedValueOnce(cancelled);
+    await expect(
+      printInvoicePdf(
+        { uri: 'file:///cache/WCR-2026-000003.pdf', filename: 'WCR-2026-000003.pdf' },
+        messages,
+      ),
+    ).resolves.toEqual({});
+    expect(IntentLauncher.startActivityAsync).not.toHaveBeenCalled();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it('does not treat every rejected print promise as cancellation', async () => {
+    (Print.printAsync as jest.Mock).mockRejectedValueOnce(new Error('cancelled'));
+    const fallback = await printInvoicePdf(
+      { uri: 'file:///cache/DEMO-INV-001.pdf', filename: 'DEMO-INV-001.pdf' },
+      messages,
+    );
+    expect(fallback).toEqual({ notice: 'fallback' });
+    expect(IntentLauncher.startActivityAsync).toHaveBeenCalled();
+  });
+
+  it('clears document loading after print cancel, failure, or a thrown action', () => {
+    const invoice = source('apps/worker-mobile/app/(tabs)/invoices/[id].tsx');
+    expect(invoice).toContain('} finally {\n      setDocumentBusy(false);\n    }');
+    expect(invoice).toContain("openDocument('invoice', 'print')");
+    expect(invoice).toContain("openDocument('receipt', 'print')");
+    expect(invoice).toContain("if (result.notice) {\n        setDocumentError(result.notice);");
   });
 
   it('reports missing viewers and unavailable sharing instead of failing silently', async () => {

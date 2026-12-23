@@ -11,5 +11,6 @@ These artifacts are **source-preserved** outside the active migration set.
 | Commission invoice documents, receipts and emails | `../supabase/deferred_migrations/20261222120000_commission_invoice_documents.sql` | Source prepared; **migration unapplied**. Email dispatch off. Plan: `commission-invoice-documents.md` |
 | Isolated App Review demonstration access | `../supabase/deferred_migrations/20261222143000_app_review_demo_isolated_access.sql` | Source prepared; **migration unapplied**. Password reset not done. Plan: `app-review-demo-isolated-access.md` |
 | Commission invoice numbering | `../supabase/deferred_migrations/20261222223000_commission_invoice_numbering.sql` | Applied to Bridge-Hive-Test only. **Production apply not authorized.** Evidence: `commission-invoice-numbering-test-evidence.md` |
+| Payment method information card | worker-mobile Payment method screen | Local/Test preview only. **Installed TestFlight build 16 unchanged.** Evidence: `payment-method-info-card-preview-evidence.md` |
 
 Do not move remaining deferred packages into `supabase/migrations/` or deploy them without an explicit approval scoped to that package.

@@ -422,6 +422,15 @@ export const en = {
     paymentMethodLead:
       'Saved card for Bridge Hive commission invoices. Separate from your payout account.',
     autoCollectTitle: 'Automatic commission collection',
+    commissionPaymentsTitle: 'Commission payments',
+    commissionPointRate: '17% commission on approved completed work.',
+    commissionPointCharge:
+      'With your authorization, your saved card may be charged when an invoice is issued.',
+    commissionPointDue: 'Payment is due 10 calendar days after issue.',
+    commissionManualRecovery: 'If payment fails, open the invoice to pay manually.',
+    howItWorks: 'How it works',
+    howItWorksBody:
+      'You can update or remove your card and withdraw authorization for future automatic collection. Amounts already owed remain payable. A failed automatic attempt does not create another invoice or extend the payment deadline.',
     savedCard: 'Saved card',
     authorizedBadge: 'Authorized',
     cardExpires: 'Expires',

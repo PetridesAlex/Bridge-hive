@@ -63,6 +63,53 @@ function ConsentPoints() {
   );
 }
 
+function CommissionPaymentsCard() {
+  const { t } = useTranslation();
+  const [howOpen, setHowOpen] = useState(false);
+  const points = [
+    t('payments.commissionPointRate'),
+    t('payments.commissionPointCharge'),
+    t('payments.commissionPointDue'),
+  ];
+
+  return (
+    <View style={styles.infoCard}>
+      <View style={styles.infoHead}>
+        <View style={styles.infoIcon} accessibilityElementsHidden>
+          <Ionicons name="information-circle" size={18} color={colors.tealStrong} />
+        </View>
+        <Text style={styles.infoTitle}>{t('payments.commissionPaymentsTitle')}</Text>
+      </View>
+      <View style={styles.infoPoints}>
+        {points.map((point) => (
+          <View key={point} style={styles.pointRow}>
+            <View style={styles.infoPointMark} />
+            <Text style={styles.infoPointText}>{point}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={styles.infoSupport}>{t('payments.commissionManualRecovery')}</Text>
+      <Pressable
+        onPress={() => setHowOpen((value) => !value)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: howOpen }}
+        accessibilityLabel={t('payments.howItWorks')}
+        style={styles.howToggle}
+      >
+        <Text style={styles.howToggleText}>{t('payments.howItWorks')}</Text>
+        <Ionicons
+          name={howOpen ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={colors.tealStrong}
+        />
+      </Pressable>
+      {howOpen ? (
+        <Text style={styles.howBody}>{t('payments.howItWorksBody')}</Text>
+      ) : null}
+    </View>
+  );
+}
+
 export default function PaymentMethodScreen() {
   const { t } = useTranslation();
   const { canPerformLiveMarketplaceActions, isAppReviewDemo } = useAuth();
@@ -313,10 +360,7 @@ export default function PaymentMethodScreen() {
             </View>
           ) : null}
 
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>{t('payments.autoCollectTitle')}</Text>
-            <ConsentPoints />
-          </View>
+          <CommissionPaymentsCard />
 
           {authz?.hasActiveAuthorization ? (
             <Pressable
@@ -336,6 +380,8 @@ export default function PaymentMethodScreen() {
               <Text style={styles.sectionTitle}>
                 {t('payments.authorizeAutomatic')}
               </Text>
+              <Text style={styles.sectionTitle}>{t('payments.autoCollectTitle')}</Text>
+              <ConsentPoints />
               <View style={styles.switchRow}>
                 <Text style={styles.switchCopy}>
                   {t('payments.authorizeSwitch')}
@@ -445,10 +491,86 @@ const styles = StyleSheet.create({
   },
   pointText: {
     flex: 1,
+    flexShrink: 1,
     fontFamily: typography.fonts.regular,
     fontSize: typography.size.sm,
     color: colors.textSecondary,
     lineHeight: 20,
+  },
+  infoCard: {
+    backgroundColor: colors.blueLight,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+    gap: spacing.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.tealSoft,
+  },
+  infoHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  infoIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.tealSoft,
+  },
+  infoTitle: {
+    flex: 1,
+    flexShrink: 1,
+    fontFamily: typography.fonts.displaySemibold,
+    fontSize: typography.size.md,
+    color: colors.navy,
+  },
+  infoPoints: { gap: spacing.sm },
+  infoPointMark: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 7,
+    backgroundColor: colors.tealStrong,
+  },
+  infoPointText: {
+    flex: 1,
+    flexShrink: 1,
+    fontFamily: typography.fonts.regular,
+    fontSize: typography.size.sm,
+    color: colors.textSecondary,
+  },
+  infoSupport: {
+    alignSelf: 'stretch',
+    flexShrink: 1,
+    fontFamily: typography.fonts.regular,
+    fontSize: typography.size.sm,
+    color: colors.textSecondary,
+  },
+  howToggle: {
+    minHeight: touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  howToggleText: {
+    flex: 1,
+    flexShrink: 1,
+    fontFamily: typography.fonts.semibold,
+    fontSize: typography.size.sm,
+    color: colors.tealStrong,
+  },
+  howBody: {
+    alignSelf: 'stretch',
+    flexShrink: 1,
+    fontFamily: typography.fonts.regular,
+    fontSize: typography.size.sm,
+    color: colors.textSecondary,
+    paddingBottom: spacing.sm,
   },
   switchRow: {
     flexDirection: 'row',

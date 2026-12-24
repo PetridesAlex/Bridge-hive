@@ -682,8 +682,15 @@ export const en = {
     appInfoBuild: 'Build',
     appInfoPlatform: 'Platform',
     appInfoChannel: 'Channel',
+    appInfoRuntime: 'Runtime',
+    appInfoExpoGoVersion: 'Expo Go host version',
+    appInfoExpoGoBuild: 'Expo Go host build',
+    appInfoExpoGoBadge: 'Not a BridgeHive install',
+    appInfoBackend: 'Backend',
+    appInfoPaymentMode: 'Payment mode',
+    appInfoCollection: 'Automatic collection',
     appInfoFootnote:
-      'Share these details with Bridge Hive support if something looks wrong after an update.',
+      'Share these details with Bridge Hive support if something looks wrong after an update. Payment mode is not automatic collection. This screen does not show keys or secrets.',
     closeMenu: 'Close menu',
     workerApp: 'Worker app',
     hiName: 'Hi, %{name}',
@@ -1002,7 +1009,7 @@ export const en = {
       appInformation: {
         title: 'App information',
         intro: 'App information shows what is running on this device.',
-        s0: 'You can read the version, build, platform, and channel. Share those with support if something looks wrong. The screen does not show secrets.',
+        s0: 'You can read the runtime, native version and build, update channel, backend host, payment mode, and whether automatic collection is on. Expo Go is labeled as Expo Go. Share those with support if something looks wrong. The screen does not show secrets.',
       },
       support: {
         title: 'Support',

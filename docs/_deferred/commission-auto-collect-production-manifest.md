@@ -1,6 +1,6 @@
 # Commission auto-collect — production release manifest
 
-**Status:** production schema reconciled read-only on 21 Dec 2026. Readiness rechecked read-only on 24 Dec 2026. Remaining deployment is not approved for execution.  
+**Status:** production schema reconciled read-only on 21 Dec 2026. Readiness rechecked read-only on 24 Dec 2026, including a signed-in Live Stripe Dashboard inspection. Remaining deployment is not approved for execution.  
 **Do not reapply SQL, repair migration history, merge, charge Live, enable cron, build, submit, or OTA from this document alone.**
 
 Both collection gates must stay **OFF**:
@@ -86,7 +86,17 @@ Production secret names:
 
 - Present: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
 - Absent: `WORKER_COMMISSION_COLLECT_SECRET`, `STRIPE_MODE`
-- Secret values were not read. Live Stripe account readiness still requires an authenticated Stripe Dashboard or API read; this 24 Dec recheck could not inspect charges, payouts, card capability, webhook events, or signing-secret match because Stripe was signed out.
+- Secret values were not read, printed, rotated, or compared.
+
+24 Dec 2026 signed-in Live Stripe Dashboard, account `acct_1UFsViKQjGM6fB3K` / Bridge-Hive App:
+
+- Account status: Payments Active, Payouts Active. No active account tasks. Cartes Bancaires is Paused and is unused by this card-only flow.
+- Cards are Enabled on the Default platform payment-method configuration.
+- EUR Bank of Cyprus payout account is linked. Manual payouts are selected. Balance €0.00. No payouts displayed.
+- Live API keys exist. A limited restricted key named for Supabase production was last used 17 Dec 2026. The stored Edge secret value and its current prefix were not read.
+- Live Dashboard shows one Incomplete €31.88 PaymentIntent for production invoice `WCI-2026-000002`, created 15 Dec 2026, with live-lane metadata. Confirm attempts returned 400. No successful Live charge was created during this inspection. The production invoice row still has no stored Stripe customer, Checkout Session, or PaymentIntent id.
+- Production webhook destination `Supabase production` is Active at `https://hfnymqjrbppculcofaag.supabase.co/functions/v1/stripe-webhook` and listens to the 7 required events. Signing secret is present and was not revealed or rolled. No event deliveries were found, so the signing-secret match to `STRIPE_WEBHOOK_SECRET` remains unconfirmed.
+- Dashboard session cannot call the Account API, so `charges_enabled` / `payouts_enabled` boolean fields were not retrieved as JSON. Account-status evidence above is the authenticated read-only substitute.
 
 Production Vercel, 24 Dec 2026:
 
@@ -97,7 +107,7 @@ Production Vercel, 24 Dec 2026:
 - `vercel.json` still registers only worker-push crons
 - Secret values were not printed. Vercel CLI remained logged out; dashboard inspection was used.
 
-Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No VAT registration, exemption, or rate is approved. Production document/email issuance stays blocked.
+Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No VAT registration, exemption, or rate is approved. Production document/email issuance stays blocked. The 24 Dec 2026 company-document review confirmed issuer identity and left VAT status/treatment awaiting owner or accountant approval. See `commission-issuer-tax-document-review.md`.
 
 Order:
 

@@ -18,6 +18,7 @@
 - Issuer identity is BRIDGEHIVE MEDICAL RECRUITMENT LIMITED, company registration `HE 498387`, TIN `60418646N`, registered office `Αρχιεπισκόπου Μακαρίου Γ’ 237, DIANA HOUSE, 5ος όροφος, Διαμ./Γραφείο 518, 3105 Λεμεσός, Κύπρος`. Website and support remain `https://bridgehive.app` and `support@bridgehive.app`.
 - TIN is recorded separately from VAT. No company VAT number is recorded. Invoices do not assume VAT registration, exemption or a zero rate.
 - Live accounting treatment stays `unconfigured` until an approved configuration exists. Test and sample previews may show a labelled synthetic accounting fixture that is not approved Live tax treatment.
+- 24 Dec 2026 company documents confirm the issuer identity and TIN `60418646N`. They do not establish VAT registration, non-registration, a VAT number, or approved commission tax treatment. See `commission-issuer-tax-document-review.md`.
 - Production email dispatch still refuses while the web backend is production.
 - A receipt is created only when the invoice status becomes `paid`.
 - Processing, `requires_action`, `requires_payment_method`, failed and cancelled payments do not create a paid receipt.

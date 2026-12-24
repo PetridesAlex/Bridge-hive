@@ -15,6 +15,6 @@ These artifacts are **source-preserved** outside the active migration set.
 | Test-only targeted auto-collect claim | `../supabase/deferred_migrations/20261224110000_test_targeted_auto_collect_claim.sql` | Applied to Bridge-Hive-Test only. **Production apply not authorized.** |
 | Physical TestFlight authentication | Test invoice `TEST-BH-INV-1007` | Physical TestFlight build 16 PASS. Collection left off. Evidence: `commission-physical-auth-testflight-evidence.md` |
 | Commission issuer and Live tax-document review | `commission-issuer-tax-document-review.md` | Issuer identity matches the 24 Dec 2026 company documents. Live VAT status and commission tax treatment remain unverified. Production issuance stays blocked. |
-| Commission non-registered accounting treatment | `commission-non-registered-accounting.md` + `../supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` | Source supports explicit approved non-registration. Live config remains `unconfigured`. SQL unapplied. |
+| Commission non-registered accounting treatment | `commission-non-registered-accounting.md` + `../supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` | Applied to Bridge-Hive-Test only. Test config restored to `unconfigured`. Live config remains `unconfigured`. Evidence: `commission-accounting-test-evidence.md` |
 
 Do not move remaining deferred packages into `supabase/migrations/` or deploy them without an explicit approval scoped to that package.

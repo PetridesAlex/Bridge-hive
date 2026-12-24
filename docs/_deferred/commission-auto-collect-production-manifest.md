@@ -117,10 +117,12 @@ Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No 
 - Accounting source SHA: `a85f1ac6d890c642546307fdfb7d8a326869a73e`
 - Deferred SQL: `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql`
 - SHA-256: `d8e8930f816e01c4c6b37724f2a933c1e7d0d536765979dfb9b1cb6b627ad742`
-- Apply only after `20261222120000_commission_invoice_documents.sql`, and only with separate approval. Do not apply either package in this task.
+- Applied to Bridge-Hive-Test `egtpiprwqgmkogthkmew` only. Test config was restored to `unconfigured`. Evidence: `commission-accounting-test-evidence.md`.
+- Production apply remains unauthorized. Production currently has no document snapshot tables and no accounting config table.
+- Apply on production only after `20261222120000_commission_invoice_documents.sql`, and only with separate approval.
 - Applying the documents package after the accounting package would replace the snapshot function and must not be done without re-applying the accounting package.
 - Existing snapshots are returned unchanged. This SQL does not rewrite issued invoices or receipts.
-- Production currently has no document snapshot tables. This accounting SQL is therefore still required later if Live issuance is to freeze an approved treatment.
+- Test approval fixtures are not Live company approval. Source Live configuration remains `unconfigured`.
 
 To approve non-registration on Live later, all of the following are required. None of them is done in this task:
 

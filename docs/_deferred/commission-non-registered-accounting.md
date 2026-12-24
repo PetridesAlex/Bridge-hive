@@ -2,8 +2,9 @@
 
 **Date:** 24 December 2026  
 **Accounting source SHA:** `a85f1ac6d890c642546307fdfb7d8a326869a73e`  
-**Status:** source prepared. Live/production configuration remains `unconfigured`.  
-**Do not apply** `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` without explicit approval.  
+**Status:** Test migration applied to Bridge-Hive-Test only. Live/production configuration remains `unconfigured`.  
+**Do not apply** `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` to production without explicit approval.  
+**Test evidence:** `commission-accounting-test-evidence.md`  
 **Do not apply for VAT registration in this task.** Production issuance stays blocked.
 
 ## Owner-reported facts
@@ -64,3 +65,5 @@ This package creates an unconfigured accounting config row, adds nullable snapsh
 ## Verification
 
 Focused unit tests cover readiness states, inclusive VAT reconciliation, and English/Greek PDF and email wording. Local non-registered sample previews were written. Existing paid Test invoice snapshots and preview artifacts were left unchanged. No payment test was rerun and no email was sent.
+
+The accounting migration was later applied to Bridge-Hive-Test only. Test config was restored to `unconfigured`. See `commission-accounting-test-evidence.md`.

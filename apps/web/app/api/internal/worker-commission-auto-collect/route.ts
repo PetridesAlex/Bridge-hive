@@ -3,6 +3,11 @@ import { timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 
+import {
+  claimedJobMatchesInvoice,
+  resolveAutoCollectScope,
+} from '@/lib/billing/targeted-auto-collect';
+import { parseDispatchInvoiceId } from '@/lib/documents/targeted-dispatch';
 import { workerCommissionAutoCollectCronRefusalReason } from '@/lib/push/env';
 
 export const runtime = 'nodejs';
@@ -205,15 +210,41 @@ async function handle(request: Request) {
   }
 
   try {
-    const supabase = serviceClient();
-    const { data: jobs, error } = await supabase.rpc(
-      'claim_worker_invoice_auto_collect_jobs',
-      { p_limit: 10 },
-    );
+    const url = new URL(request.url);
+    const body = (await request.json().catch(() => ({}))) as {
+      invoiceId?: unknown;
+      invoice_id?: unknown;
+    };
+    const invoiceId =
+      parseDispatchInvoiceId(body.invoiceId) ??
+      parseDispatchInvoiceId(body.invoice_id) ??
+      parseDispatchInvoiceId(url.searchParams.get('invoiceId')) ??
+      parseDispatchInvoiceId(url.searchParams.get('invoice_id'));
+    const scope = resolveAutoCollectScope({
+      supabaseUrl:
+        process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? '',
+      invoiceId,
+    });
+    if (!scope.ok) {
+      return NextResponse.json(
+        { enabled: false, reason: scope.error },
+        { status: scope.status },
+      );
+    }
 
-    if (error) {
+    const supabase = serviceClient();
+    const claimedResult =
+      scope.mode === 'targeted'
+        ? await supabase.rpc('claim_worker_invoice_auto_collect_job', {
+            p_invoice_id: scope.invoiceId,
+          })
+        : await supabase.rpc('claim_worker_invoice_auto_collect_jobs', {
+            p_limit: 10,
+          });
+
+    if (claimedResult.error) {
       // Missing migration: refuse rather than invent a charge path.
-      if (/function .* does not exist|Could not find/i.test(error.message)) {
+      if (/function .* does not exist|Could not find/i.test(claimedResult.error.message)) {
         return NextResponse.json({
           enabled: false,
           reason: 'lease_or_job_rpc_unavailable',
@@ -222,17 +253,36 @@ async function handle(request: Request) {
       return NextResponse.json({ error: 'rpc_failed' }, { status: 500 });
     }
 
-    const claimed = (jobs ?? []) as CollectJob[];
+    const targetedRow = Array.isArray(claimedResult.data)
+      ? claimedResult.data[0]
+      : claimedResult.data;
+    const claimed = (
+      scope.mode === 'targeted'
+        ? targetedRow
+          ? [targetedRow]
+          : []
+        : (claimedResult.data ?? [])
+    ) as CollectJob[];
     if (claimed.length === 0) {
       return NextResponse.json({
         enabled: true,
         claimed: 0,
         results: [],
+        invoiceId: scope.mode === 'targeted' ? scope.invoiceId : null,
       });
     }
 
     const results = [];
     for (const job of claimed) {
+      if (
+        scope.mode === 'targeted' &&
+        !claimedJobMatchesInvoice(job.invoice_id, scope.invoiceId)
+      ) {
+        return NextResponse.json(
+          { error: 'claimed_invoice_mismatch' },
+          { status: 500 },
+        );
+      }
       results.push(await processJob(supabase, job, collectUrl, collectToken));
     }
 
@@ -240,6 +290,7 @@ async function handle(request: Request) {
       enabled: true,
       claimed: claimed.length,
       results,
+      invoiceId: scope.mode === 'targeted' ? scope.invoiceId : null,
     });
   } catch {
     return NextResponse.json({ error: 'unavailable' }, { status: 500 });

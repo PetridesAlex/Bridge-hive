@@ -308,6 +308,7 @@ describe('deferred migration and runner source gates', () => {
     expect(runner).toContain('collectSecret.length >= 16');
     expect(runner).toContain('Authorization: `Bearer ${collectToken}`');
     expect(runner).not.toContain('Authorization: `Bearer ${serviceKey}`');
+    expect(runner).toContain('claim_worker_invoice_auto_collect_job');
   });
 
   it('reuses only an unfinished commission SetupIntent', () => {

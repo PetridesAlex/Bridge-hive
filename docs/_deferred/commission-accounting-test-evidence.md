@@ -4,6 +4,7 @@
 **Target:** Bridge-Hive-Test `egtpiprwqgmkogthkmew` only  
 **Production:** `hfnymqjrbppculcofaag` left untouched  
 **Starting saved source:** `49060cafbd94ff683d9ad6a3ea5e391d2f05c50c`  
+**Saved verification source:** `80f259ee2e4451460079fe0e6186c93d6c77142a`  
 **Migration:** `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql`  
 **SHA-256:** `d8e8930f816e01c4c6b37724f2a933c1e7d0d536765979dfb9b1cb6b627ad742`
 

@@ -18,7 +18,7 @@ Document-email dispatch must also stay **OFF**:
 - Branch: `feat/commission-auto-collect-manual-retry`
 - Saved candidate SHA: `d39fd6ec047e765cc42b6a2747918356bad57c66`
 - Accounting source SHA: `a85f1ac6d890c642546307fdfb7d8a326869a73e`
-- Final saved source SHA: `da39e6a66f8039caa1c4d0e8936e21779f29c4db`
+- Final saved source SHA: `dc6b7cd49b192e074a64a6007d60f3f0107fe63e`
 - PR: `#69` remains unmerged
 - Saved design SHA: `77249109bb2675abbe98a7c07d12225b9887a83f`
 - Saved SQL: `supabase/deferred_migrations/20261217120000_commission_auto_collect.sql`

@@ -17,6 +17,7 @@ Document-email dispatch must also stay **OFF**:
 
 - Branch: `feat/commission-auto-collect-manual-retry`
 - Saved candidate SHA: `d39fd6ec047e765cc42b6a2747918356bad57c66`
+- Accounting source SHA: `a85f1ac6d890c642546307fdfb7d8a326869a73e`
 - PR: `#69` remains unmerged
 - Saved design SHA: `77249109bb2675abbe98a7c07d12225b9887a83f`
 - Saved SQL: `supabase/deferred_migrations/20261217120000_commission_auto_collect.sql`
@@ -112,7 +113,7 @@ Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No 
 
 ### Non-registered accounting source
 
-- Accounting source SHA: recorded below after save
+- Accounting source SHA: `a85f1ac6d890c642546307fdfb7d8a326869a73e`
 - Deferred SQL: `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql`
 - SHA-256: `d8e8930f816e01c4c6b37724f2a933c1e7d0d536765979dfb9b1cb6b627ad742`
 - Apply only after `20261222120000_commission_invoice_documents.sql`, and only with separate approval. Do not apply either package in this task.

@@ -1,6 +1,7 @@
 # Commission non-registered accounting treatment
 
 **Date:** 24 December 2026  
+**Accounting source SHA:** `a85f1ac6d890c642546307fdfb7d8a326869a73e`  
 **Status:** source prepared. Live/production configuration remains `unconfigured`.  
 **Do not apply** `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` without explicit approval.  
 **Do not apply for VAT registration in this task.** Production issuance stays blocked.

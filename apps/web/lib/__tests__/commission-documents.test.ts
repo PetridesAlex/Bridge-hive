@@ -224,6 +224,15 @@ describe('commission document rendering and delivery', () => {
     expect(sql).toContain('catch_up_worker_commission_documents');
     expect(sql).not.toContain('commission_auto_collect_enabled');
     expect(sql).toContain('unconfigured');
+    const accountingSql = readFileSync(
+      path.join(
+        repoRoot,
+        'supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql',
+      ),
+      'utf8',
+    );
+    expect(accountingSql).toContain("default 'unconfigured'");
+    expect(accountingSql).toContain('Do not rewrite existing invoice, receipt, or document snapshot rows');
     expect(sql).toContain('Αρχιεπισκόπου Μακαρίου Γ’ 237');
     const receiptLines = commissionReceiptPdfLines(
       {

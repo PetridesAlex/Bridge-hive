@@ -126,43 +126,61 @@ describe('commission document previews', () => {
       });
       fixtures.unpaid = stampIssuer(fixtures.unpaid);
       fixtures.paid = stampIssuer(fixtures.paid);
-      writeFileSync(
-        path.join(outDir, 'test-unpaid-invoice.pdf'),
-        await renderCommissionInvoicePdf(fixtures.unpaid, { watermark: 'test' }),
-      );
-      writeFileSync(
-        path.join(outDir, 'test-paid-invoice.pdf'),
-        await renderCommissionInvoicePdf(fixtures.paid, { watermark: 'test' }),
-      );
-      writeFileSync(
-        path.join(outDir, 'test-paid-receipt.pdf'),
-        await renderCommissionReceiptPdf(
-          {
-            receiptNumber: fixtures.paid.receiptNumber,
-            invoiceId: fixtures.paid.invoiceId,
-            invoiceNumber: fixtures.paid.invoiceNumber,
-            workerBillingName: fixtures.paid.workerBillingName,
-            recipientEmail: fixtures.paid.billingEmail,
-            amountMinor: fixtures.paid.commissionAmountMinor,
-            currency: fixtures.paid.currency,
-            paidAt: fixtures.paid.paidAt,
-            cardBrand: fixtures.paid.cardBrand,
-            cardLast4: fixtures.paid.cardLast4,
-            paymentReference: fixtures.paid.paymentReference,
-            stripeReceiptUrl: null,
-          },
-          { watermark: 'test', snapshot: fixtures.paid },
-        ),
+      const unpaidPdf = await renderCommissionInvoicePdf(fixtures.unpaid, { watermark: 'test' });
+      const paidPdf = await renderCommissionInvoicePdf(fixtures.paid, { watermark: 'test' });
+      const paidReceiptPdf = await renderCommissionReceiptPdf(
+        {
+          receiptNumber: fixtures.paid.receiptNumber,
+          invoiceId: fixtures.paid.invoiceId,
+          invoiceNumber: fixtures.paid.invoiceNumber,
+          workerBillingName: fixtures.paid.workerBillingName,
+          recipientEmail: fixtures.paid.billingEmail,
+          amountMinor: fixtures.paid.commissionAmountMinor,
+          currency: fixtures.paid.currency,
+          paidAt: fixtures.paid.paidAt,
+          cardBrand: fixtures.paid.cardBrand,
+          cardLast4: fixtures.paid.cardLast4,
+          paymentReference: fixtures.paid.paymentReference,
+          stripeReceiptUrl: null,
+        },
+        { watermark: 'test', snapshot: fixtures.paid },
       );
       const unpaidEmail = buildCommissionInvoiceIssuedEmail({
         snapshot: fixtures.unpaid,
         locale: 'en',
         firstName: fixtures.unpaid.workerBillingName.split(/\s+/)[0] || 'Worker',
       });
-      writeFileSync(path.join(outDir, 'test-unpaid-invoice-email.html'), unpaidEmail.html);
+      expect(Buffer.from(unpaidPdf).subarray(0, 5).toString()).toBe('%PDF-');
+      expect(Buffer.from(paidPdf).subarray(0, 5).toString()).toBe('%PDF-');
+      expect(Buffer.from(paidReceiptPdf).subarray(0, 5).toString()).toBe('%PDF-');
       expect(unpaidEmail.text).not.toContain('This invoice has been paid');
+      expect(fixtures.paid.taxConfigurationStatus).toBe('unconfigured');
+      expect(fixtures.unpaid.taxConfigurationStatus).toBe('unconfigured');
     }
 
+    const nonRegistered = sampleSnapshot({
+      invoiceNumber: 'SAMPLE-NR-001',
+      taxConfigurationStatus: 'non_registered_approved',
+      issuerVatNumber: null,
+      commissionNetMinor: 500,
+      commissionVatMinor: 0,
+    });
+    writeFileSync(
+      path.join(outDir, 'sample-non-registered-invoice.pdf'),
+      await renderCommissionInvoicePdf(nonRegistered),
+    );
+    writeFileSync(
+      path.join(outDir, 'sample-non-registered-invoice-email-el.html'),
+      buildCommissionInvoiceIssuedEmail({
+        snapshot: nonRegistered,
+        locale: 'el',
+        firstName: 'Example',
+      }).html,
+    );
+
     expect(readFileSync(path.join(outDir, 'sample-invoice.pdf')).subarray(0, 5).toString()).toBe('%PDF-');
+    expect(
+      readFileSync(path.join(outDir, 'sample-non-registered-invoice.pdf')).subarray(0, 5).toString(),
+    ).toBe('%PDF-');
   });
 });

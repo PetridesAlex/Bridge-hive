@@ -3,6 +3,7 @@ import {
   COMMISSION_DOCUMENT_SUPPORT_EMAIL,
   COMMISSION_DOCUMENT_WEBSITE,
   authenticatedInvoiceUrl,
+  commissionDocumentTaxNotice,
   formatDocumentDate,
   formatDocumentMoney,
   invoiceEmailPaymentParagraph,
@@ -101,6 +102,16 @@ export function buildCommissionInvoiceIssuedEmail(input: {
   const { snapshot, locale } = input;
   const url = authenticatedInvoiceUrl(snapshot.invoiceId, input.webOrigin);
   const paid = snapshot.status === 'paid';
+  const taxNotice = commissionDocumentTaxNotice({
+    taxConfigurationStatus: snapshot.taxConfigurationStatus,
+    taxLines: snapshot.taxLines,
+    currency: snapshot.currency,
+    locale,
+    vatRateBps: snapshot.taxRateBps,
+    commissionAmountMinor: snapshot.commissionAmountMinor,
+    commissionNetMinor: snapshot.commissionNetMinor,
+    commissionVatMinor: snapshot.commissionVatMinor,
+  }).join(' ');
   const subject =
     locale === 'el'
       ? `BridgeHive — Τιμολόγιο προμήθειας ${snapshot.invoiceNumber}`
@@ -120,6 +131,7 @@ export function buildCommissionInvoiceIssuedEmail(input: {
       ],
       [locale === 'el' ? 'Έκδοση' : 'Issued', formatDocumentDate(snapshot.issuedAt, locale)],
       [locale === 'el' ? 'Λήξη' : 'Due', formatDocumentDate(snapshot.dueAt, locale)],
+      [locale === 'el' ? 'ΦΠΑ' : 'VAT treatment', taxNotice],
     ],
     paragraph: invoiceEmailPaymentParagraph({
       status: snapshot.status,
@@ -145,6 +157,16 @@ export function buildCommissionPaymentCompletedEmail(input: {
 }): CommissionEmailMessage {
   const { snapshot, receipt, locale } = input;
   const url = authenticatedInvoiceUrl(snapshot.invoiceId, input.webOrigin);
+  const taxNotice = commissionDocumentTaxNotice({
+    taxConfigurationStatus: snapshot.taxConfigurationStatus,
+    taxLines: snapshot.taxLines,
+    currency: snapshot.currency,
+    locale,
+    vatRateBps: snapshot.taxRateBps,
+    commissionAmountMinor: snapshot.commissionAmountMinor,
+    commissionNetMinor: snapshot.commissionNetMinor,
+    commissionVatMinor: snapshot.commissionVatMinor,
+  }).join(' ');
   const method =
     receipt.cardBrand && receipt.cardLast4
       ? `${receipt.cardBrand} ···· ${receipt.cardLast4}`
@@ -171,6 +193,7 @@ export function buildCommissionPaymentCompletedEmail(input: {
       [locale === 'el' ? 'Ημερομηνία πληρωμής' : 'Payment date', formatDocumentDate(receipt.paidAt, locale)],
       [locale === 'el' ? 'Τρόπος πληρωμής' : 'Payment method', method],
       [locale === 'el' ? 'Απόδειξη' : 'Receipt', receipt.receiptNumber],
+      [locale === 'el' ? 'ΦΠΑ' : 'VAT treatment', taxNotice],
     ],
     paragraph:
       locale === 'el'

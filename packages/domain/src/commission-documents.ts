@@ -4,6 +4,13 @@
  * recalculate commission, invent tax, or treat a TIN as a VAT number.
  */
 
+import {
+  COMMISSION_LIVE_ACCOUNTING_CONFIG,
+  commissionAccountingIsReadyStatus,
+  commissionAccountingNotice,
+  commissionAccountingReadiness,
+  type CommissionAccountingConfig,
+} from './commission-accounting';
 import { formatMoneyMinor } from './money';
 
 export const COMMISSION_DOCUMENT_SUPPORT_EMAIL = 'support@bridgehive.app';
@@ -32,7 +39,9 @@ export const COMMISSION_DOCUMENT_ISSUER = {
 } as const;
 
 /** Live accounting treatment stays unset until an approved configuration exists. */
-export const COMMISSION_TAX_CONFIGURATION_STATUS = 'unconfigured' as const;
+export const COMMISSION_TAX_CONFIGURATION_STATUS = COMMISSION_LIVE_ACCOUNTING_CONFIG.status;
+
+export { commissionAccountingIsReadyStatus };
 
 export const TEST_SYNTHETIC_ACCOUNTING_FIXTURE = {
   label: 'TEST SYNTHETIC ACCOUNTING FIXTURE — NOT APPROVED LIVE TAX TREATMENT',
@@ -83,6 +92,10 @@ export type CommissionDocumentSnapshot = {
   issuerVatNumber: string | null;
   taxConfigurationStatus: string;
   taxLines: Array<{ label: string; amountMinor: number }>;
+  taxRateBps?: number | null;
+  taxEffectiveDate?: string | null;
+  commissionNetMinor?: number | null;
+  commissionVatMinor?: number | null;
 };
 
 export type CommissionReceiptRecord = {
@@ -107,6 +120,9 @@ export function productionDocumentIssuanceBlockers(input?: {
   issuerTin?: string | null;
   taxConfigurationStatus?: string | null;
   vatNumber?: string | null;
+  vatRateBps?: number | null;
+  vatEffectiveDate?: string | null;
+  accountingConfig?: CommissionAccountingConfig;
 }): string[] {
   const blockers: string[] = [];
   const issuer = {
@@ -119,9 +135,26 @@ export function productionDocumentIssuanceBlockers(input?: {
   if (!issuer.address.trim()) blockers.push('missing_issuer_address');
   if (!issuer.registration.trim()) blockers.push('missing_issuer_registration');
   if (!issuer.tin.trim()) blockers.push('missing_issuer_tin');
-  if ((input?.taxConfigurationStatus ?? COMMISSION_TAX_CONFIGURATION_STATUS) !== 'approved') {
-    blockers.push('live_tax_treatment_unconfigured');
+
+  const config: CommissionAccountingConfig = input?.accountingConfig ?? {
+    status:
+      input?.taxConfigurationStatus === 'non_registered_approved' ||
+      input?.taxConfigurationStatus === 'registration_pending' ||
+      input?.taxConfigurationStatus === 'registered_approved'
+        ? input.taxConfigurationStatus
+        : COMMISSION_LIVE_ACCOUNTING_CONFIG.status,
+    vatNumber: input?.vatNumber ?? COMMISSION_LIVE_ACCOUNTING_CONFIG.vatNumber,
+    vatRateBps: input?.vatRateBps ?? COMMISSION_LIVE_ACCOUNTING_CONFIG.vatRateBps,
+    vatEffectiveDate: input?.vatEffectiveDate ?? COMMISSION_LIVE_ACCOUNTING_CONFIG.vatEffectiveDate,
+  };
+  // An empty VAT number never selects non-registration by itself.
+  if (!input?.accountingConfig && !input?.taxConfigurationStatus) {
+    config.status = COMMISSION_LIVE_ACCOUNTING_CONFIG.status;
+    config.vatNumber = COMMISSION_LIVE_ACCOUNTING_CONFIG.vatNumber;
+    config.vatRateBps = COMMISSION_LIVE_ACCOUNTING_CONFIG.vatRateBps;
+    config.vatEffectiveDate = COMMISSION_LIVE_ACCOUNTING_CONFIG.vatEffectiveDate;
   }
+  blockers.push(...commissionAccountingReadiness(config).blockers);
   return blockers;
 }
 
@@ -131,6 +164,10 @@ export function commissionDocumentTaxNotice(input: {
   currency: string;
   locale: CommissionDocumentLocale;
   testSyntheticFixture?: boolean;
+  vatRateBps?: number | null;
+  commissionAmountMinor?: number | null;
+  commissionNetMinor?: number | null;
+  commissionVatMinor?: number | null;
 }): string[] {
   if (input.testSyntheticFixture) {
     return [TEST_SYNTHETIC_ACCOUNTING_FIXTURE.label];
@@ -140,11 +177,16 @@ export function commissionDocumentTaxNotice(input: {
       (line) => `${line.label} ${formatDocumentMoney(line.amountMinor, input.currency, input.locale)}`,
     );
   }
-  return [
-    input.locale === 'el'
-      ? 'Η λογιστική μεταχείριση Live δεν έχει ρυθμιστεί. Ο ΑΦΤ δεν είναι αριθμός ΦΠΑ.'
-      : 'Live accounting treatment is not configured. TIN is not a VAT number.',
-  ];
+  return commissionAccountingNotice({
+    taxConfigurationStatus: input.taxConfigurationStatus,
+    taxLines: input.taxLines,
+    currency: input.currency,
+    locale: input.locale,
+    vatRateBps: input.vatRateBps,
+    commissionAmountMinor: input.commissionAmountMinor,
+    commissionNetMinor: input.commissionNetMinor,
+    commissionVatMinor: input.commissionVatMinor,
+  });
 }
 
 export function canCreatePaymentReceipt(input: {

@@ -8,6 +8,7 @@ export * from './claim-errors';
 export * from './worker-invoices';
 export * from './commission-auto-collect';
 export * from './commission-documents';
+export * from './commission-accounting';
 export * from './stripe-billing';
 export * from './account-hub';
 export * from './org-dashboard';

@@ -48,21 +48,16 @@ Absence of a VAT certificate in this pack is not confirmation that the company i
 - Invoice due period remains 10 days
 - Issued invoices were not reinterpreted
 
+## Later owner-reported update
+
+On 24 December 2026 the owner/user reported that the company currently has no VAT number, has not started trading, has turnover below the general registration threshold, and charges a 17% commission total inclusive of VAT where applicable. Those statements are recorded as owner-reported facts, not independently verified tax eligibility. The source can now represent an explicitly approved non-registered treatment, but Live configuration remains `unconfigured` until that approval is recorded. See `commission-non-registered-accounting.md`.
+
 ## Remaining owner / accountant confirmation
 
-Ask the authorized owner or accountant to obtain the current VAT registration status from the company’s Tax For All account or Tax Department records. A VAT-registration certificate or a redacted status screenshot is useful. The TAXISnet access email is not a substitute.
+The supplied company documents still do not independently verify VAT eligibility. The owner-reported facts above do not change that. Live accounting remains `unconfigured` until an explicit approval is recorded.
 
-Required confirmation:
+Remaining confirmation before Live issuance:
 
-> For BRIDGEHIVE MEDICAL RECRUITMENT LIMITED, HE498387, TIN 60418646N, please confirm current VAT registration/non-registration and any relevant effective date. If registered, provide the actual VAT number. Please approve the VAT treatment and required wording for the platform commission charged to workers. Also confirm whether our 17% commission includes applicable VAT or whether VAT is added separately.
+> For BRIDGEHIVE MEDICAL RECRUITMENT LIMITED, HE498387, TIN 60418646N, explicitly approve the non-registered accounting treatment and the required invoice/receipt wording. Confirm that the company currently has no VAT number, that the 17% commission is the total amount payable, and that no VAT is charged on that commission. This approval is a Live accounting decision. It is not a VAT-registration application.
 
-Do not apply for VAT registration merely to unblock the app. First establish the actual status and obligations.
-
-Accounting fields still awaiting approval:
-
-- Current VAT registration or documented non-registration, and any effective date
-- Actual VAT number, only if registered
-- Approved VAT treatment and required invoice wording for the worker commission
-- Whether the 17% commission includes applicable VAT or VAT is added separately
-
-Until those fields are approved, Live accounting stays `unconfigured` and production document/email issuance stays blocked.
+Do not apply for VAT registration merely to unblock the app.

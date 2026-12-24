@@ -115,6 +115,12 @@ export async function GET(
     issuerVatNumber: snapshot.issuer_vat_number ? String(snapshot.issuer_vat_number) : null,
     taxConfigurationStatus: String(snapshot.tax_configuration_status),
     taxLines: parseDocumentTaxLines(snapshot.tax_lines),
+    taxRateBps: snapshot.tax_rate_bps == null ? null : Number(snapshot.tax_rate_bps),
+    taxEffectiveDate: snapshot.tax_effective_date ? String(snapshot.tax_effective_date) : null,
+    commissionNetMinor:
+      snapshot.commission_net_minor == null ? null : Number(snapshot.commission_net_minor),
+    commissionVatMinor:
+      snapshot.commission_vat_minor == null ? null : Number(snapshot.commission_vat_minor),
   };
 
   let pdf: Uint8Array;

@@ -7,6 +7,7 @@ import {
   canCreatePaymentReceipt,
   commissionBasisLabel,
   commissionDocumentTaxNotice,
+  commissionIssuerVatLine,
   commissionRateLabel,
   customerSafePaymentReference,
   documentWatermark,
@@ -24,10 +25,65 @@ export { COMMISSION_DOCUMENT_RACE_RULE };
 
 export type PdfLine = { text: string; bold?: boolean; size?: number };
 
+function snapshotTaxNotice(
+  snapshot:
+    | Pick<
+        CommissionDocumentSnapshot,
+        | 'taxConfigurationStatus'
+        | 'taxLines'
+        | 'currency'
+        | 'taxRateBps'
+        | 'commissionAmountMinor'
+        | 'commissionNetMinor'
+        | 'commissionVatMinor'
+      >
+    | undefined,
+  locale: CommissionDocumentLocale,
+  watermark?: 'sample' | 'test' | null,
+): string[] {
+  return commissionDocumentTaxNotice({
+    taxConfigurationStatus: snapshot?.taxConfigurationStatus ?? 'unconfigured',
+    taxLines: snapshot?.taxLines ?? [],
+    currency: snapshot?.currency ?? 'EUR',
+    locale,
+    testSyntheticFixture: watermark === 'test' || watermark === 'sample',
+    vatRateBps: snapshot?.taxRateBps,
+    commissionAmountMinor: snapshot?.commissionAmountMinor,
+    commissionNetMinor: snapshot?.commissionNetMinor,
+    commissionVatMinor: snapshot?.commissionVatMinor,
+  });
+}
+
+function bilingualTaxNotes(
+  snapshot:
+    | Pick<
+        CommissionDocumentSnapshot,
+        | 'taxConfigurationStatus'
+        | 'taxLines'
+        | 'currency'
+        | 'taxRateBps'
+        | 'commissionAmountMinor'
+        | 'commissionNetMinor'
+        | 'commissionVatMinor'
+      >
+    | undefined,
+  watermark?: 'sample' | 'test' | null,
+): string[] {
+  if (watermark === 'test' || watermark === 'sample') {
+    return snapshotTaxNotice(snapshot, 'en', watermark);
+  }
+  return [...snapshotTaxNotice(snapshot, 'en', watermark), ...snapshotTaxNotice(snapshot, 'el', watermark)];
+}
+
 function issuerIdentityLines(
   snapshot?: Pick<
     CommissionDocumentSnapshot,
-    'issuerLegalName' | 'issuerAddress' | 'issuerRegistration' | 'issuerTin' | 'issuerVatNumber'
+    | 'issuerLegalName'
+    | 'issuerAddress'
+    | 'issuerRegistration'
+    | 'issuerTin'
+    | 'issuerVatNumber'
+    | 'taxConfigurationStatus'
   >,
 ): PdfLine[] {
   const legalName = snapshot?.issuerLegalName || COMMISSION_DOCUMENT_ISSUER.legalName;
@@ -47,7 +103,11 @@ function issuerIdentityLines(
     { text: `Company registration: ${registration}`, size: 9 },
     { text: `TIN: ${tin}`, size: 9 },
     {
-      text: vatNumber ? `VAT number: ${vatNumber}` : 'VAT number: not recorded',
+      text: commissionIssuerVatLine({
+        taxConfigurationStatus: snapshot?.taxConfigurationStatus ?? 'unconfigured',
+        vatNumber,
+        locale: 'en',
+      }),
       size: 9,
     },
   ];
@@ -59,13 +119,7 @@ export function commissionInvoicePdfLines(
 ): PdfLine[] {
   const locale: CommissionDocumentLocale = 'en';
   const mark = documentWatermark(options?.watermark ?? null);
-  const taxNote = commissionDocumentTaxNotice({
-    taxConfigurationStatus: snapshot.taxConfigurationStatus,
-    taxLines: snapshot.taxLines,
-    currency: snapshot.currency,
-    locale,
-    testSyntheticFixture: options?.watermark === 'test' || options?.watermark === 'sample',
-  });
+  const taxNote = bilingualTaxNotes(snapshot, options?.watermark);
 
   return [
     ...(mark ? [{ text: mark, bold: true, size: 11 }] : []),
@@ -85,10 +139,25 @@ export function commissionInvoicePdfLines(
     },
     { text: `Commission basis: ${commissionBasisLabel(snapshot, locale)}`, size: 9 },
     { text: `Commission rate: ${commissionRateLabel(snapshot.commissionRateBps)}`, size: 10 },
-    {
-      text: `Subtotal ${formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale)}`,
-      size: 10,
-    },
+    ...(snapshot.taxConfigurationStatus === 'registered_approved' &&
+    snapshot.commissionNetMinor != null &&
+    snapshot.commissionVatMinor != null
+      ? [
+          {
+            text: `Net commission ${formatDocumentMoney(snapshot.commissionNetMinor, snapshot.currency, locale)}`,
+            size: 10,
+          },
+          {
+            text: `VAT ${formatDocumentMoney(snapshot.commissionVatMinor, snapshot.currency, locale)}`,
+            size: 10,
+          },
+        ]
+      : [
+          {
+            text: `Subtotal ${formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale)}`,
+            size: 10,
+          },
+        ]),
     ...taxNote.map((text) => ({ text, size: 9 })),
     {
       text: `TOTAL ${formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale)}`,
@@ -124,6 +193,10 @@ export function commissionReceiptPdfLines(
       | 'taxConfigurationStatus'
       | 'taxLines'
       | 'currency'
+      | 'taxRateBps'
+      | 'commissionAmountMinor'
+      | 'commissionNetMinor'
+      | 'commissionVatMinor'
     >;
   },
 ): PdfLine[] {
@@ -136,13 +209,12 @@ export function commissionReceiptPdfLines(
     receipt.cardBrand && receipt.cardLast4
       ? `${receipt.cardBrand} ending ${receipt.cardLast4}`
       : 'Card details unavailable';
-  const taxNote = commissionDocumentTaxNotice({
-    taxConfigurationStatus: options?.snapshot?.taxConfigurationStatus ?? 'unconfigured',
-    taxLines: options?.snapshot?.taxLines ?? [],
-    currency: receipt.currency,
-    locale,
-    testSyntheticFixture: options?.watermark === 'test' || options?.watermark === 'sample',
-  });
+  const taxNote = bilingualTaxNotes(
+    options?.snapshot
+      ? { ...options.snapshot, currency: options.snapshot.currency || receipt.currency }
+      : undefined,
+    options?.watermark,
+  );
 
   return [
     ...(mark ? [{ text: mark, bold: true, size: 11 }] : []),
@@ -182,7 +254,11 @@ export function commissionReceiptPdfLines(
 function issuerLines(
   snapshot?: Pick<
     CommissionDocumentSnapshot,
-    'issuerAddress' | 'issuerRegistration' | 'issuerTin' | 'issuerVatNumber'
+    | 'issuerAddress'
+    | 'issuerRegistration'
+    | 'issuerTin'
+    | 'issuerVatNumber'
+    | 'taxConfigurationStatus'
   >,
 ): string[] {
   const address = snapshot?.issuerAddress || COMMISSION_DOCUMENT_ISSUER.address;
@@ -198,7 +274,11 @@ function issuerLines(
     ...addressLines,
     `Company registration: ${registration}`,
     `TIN: ${tin}`,
-    vatNumber ? `VAT number: ${vatNumber}` : 'VAT number: not recorded',
+    commissionIssuerVatLine({
+      taxConfigurationStatus: snapshot?.taxConfigurationStatus ?? 'unconfigured',
+      vatNumber,
+      locale: 'en',
+    }),
   ];
 }
 
@@ -235,14 +315,12 @@ export function commissionInvoicePdfLayout(
 ): CommissionPdfLayout {
   const locale: CommissionDocumentLocale = 'en';
   const hours = (snapshot.approvedMinutes / 60).toFixed(2);
-  const taxNote = commissionDocumentTaxNotice({
-    taxConfigurationStatus: snapshot.taxConfigurationStatus,
-    taxLines: snapshot.taxLines,
-    currency: snapshot.currency,
-    locale,
-    testSyntheticFixture: options?.watermark === 'test' || options?.watermark === 'sample',
-  });
+  const taxNote = bilingualTaxNotes(snapshot, options?.watermark);
   const mark = documentWatermark(options?.watermark ?? null);
+  const registered =
+    snapshot.taxConfigurationStatus === 'registered_approved' &&
+    snapshot.commissionNetMinor != null &&
+    snapshot.commissionVatMinor != null;
   return {
     kind: 'invoice',
     watermark: mark,
@@ -289,10 +367,23 @@ export function commissionInvoicePdfLayout(
       ],
     ],
     totals: [
-      {
-        label: 'Subtotal',
-        value: formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale),
-      },
+      ...(registered
+        ? [
+            {
+              label: 'Net commission',
+              value: formatDocumentMoney(snapshot.commissionNetMinor ?? 0, snapshot.currency, locale),
+            },
+            {
+              label: 'VAT',
+              value: formatDocumentMoney(snapshot.commissionVatMinor ?? 0, snapshot.currency, locale),
+            },
+          ]
+        : [
+            {
+              label: 'Subtotal',
+              value: formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale),
+            },
+          ]),
       {
         label: snapshot.status === 'paid' ? 'Amount paid' : 'Amount due',
         value: formatDocumentMoney(snapshot.commissionAmountMinor, snapshot.currency, locale),
@@ -327,6 +418,10 @@ export function commissionReceiptPdfLayout(
       | 'taxConfigurationStatus'
       | 'taxLines'
       | 'currency'
+      | 'taxRateBps'
+      | 'commissionAmountMinor'
+      | 'commissionNetMinor'
+      | 'commissionVatMinor'
     >;
   },
 ): CommissionPdfLayout {
@@ -335,13 +430,12 @@ export function commissionReceiptPdfLayout(
     receipt.cardBrand && receipt.cardLast4
       ? `${receipt.cardBrand} ending ${receipt.cardLast4}`
       : 'Card details unavailable';
-  const taxNote = commissionDocumentTaxNotice({
-    taxConfigurationStatus: options?.snapshot?.taxConfigurationStatus ?? 'unconfigured',
-    taxLines: options?.snapshot?.taxLines ?? [],
-    currency: receipt.currency,
-    locale,
-    testSyntheticFixture: options?.watermark === 'test' || options?.watermark === 'sample',
-  });
+  const taxNote = bilingualTaxNotes(
+    options?.snapshot
+      ? { ...options.snapshot, currency: options.snapshot.currency || receipt.currency }
+      : undefined,
+    options?.watermark,
+  );
   const mark =
     options?.watermark === 'sample'
       ? 'SAMPLE — NOT A PAYMENT CONFIRMATION'
@@ -429,6 +523,10 @@ export async function renderCommissionReceiptPdf(
       | 'taxConfigurationStatus'
       | 'taxLines'
       | 'currency'
+      | 'taxRateBps'
+      | 'commissionAmountMinor'
+      | 'commissionNetMinor'
+      | 'commissionVatMinor'
     >;
   },
 ): Promise<Uint8Array> {

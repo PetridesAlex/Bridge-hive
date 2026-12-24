@@ -32,6 +32,7 @@ Deferred checksums confirmed unchanged on 24 Dec 2026:
 | `20261222223000_commission_invoice_numbering.rollback.sql` | `ec9062444f742d16bbc2dc1f606eb79792faba127de8e245d1d8bfc0f876d6d8` |
 | `20261224110000_test_targeted_auto_collect_claim.sql` | `8f0864fdc49aabd094f48ca6050ce312742394f4feff42959b532b5d4504b17f` |
 | `042_live_worker_invoice_payment_intent.sql` | `7a4dc137d6f0bcffe790dd5abfbc8f3181a1373917894859d929c5217b771692` |
+| `20261224160000_commission_accounting_treatment.sql` | `d8e8930f816e01c4c6b37724f2a933c1e7d0d536765979dfb9b1cb6b627ad742` |
 
 The App information source fix in `d39fd6e` is not in the installed TestFlight binary. Do not treat that SHA as a new production build.
 
@@ -107,7 +108,34 @@ Production Vercel, 24 Dec 2026:
 - `vercel.json` still registers only worker-push crons
 - Secret values were not printed. Vercel CLI remained logged out; dashboard inspection was used.
 
-Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No VAT registration, exemption, or rate is approved. Production document/email issuance stays blocked. The 24 Dec 2026 company-document review confirmed issuer identity and left VAT status/treatment awaiting owner or accountant approval. See `commission-issuer-tax-document-review.md`.
+Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No VAT registration, exemption, or rate is approved. Production document/email issuance stays blocked. Empty VAT fields do not select non-registration. See `commission-issuer-tax-document-review.md` and `commission-non-registered-accounting.md`.
+
+### Non-registered accounting source
+
+- Accounting source SHA: recorded below after save
+- Deferred SQL: `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql`
+- SHA-256: `d8e8930f816e01c4c6b37724f2a933c1e7d0d536765979dfb9b1cb6b627ad742`
+- Apply only after `20261222120000_commission_invoice_documents.sql`, and only with separate approval. Do not apply either package in this task.
+- Applying the documents package after the accounting package would replace the snapshot function and must not be done without re-applying the accounting package.
+- Existing snapshots are returned unchanged. This SQL does not rewrite issued invoices or receipts.
+- Production currently has no document snapshot tables. This accounting SQL is therefore still required later if Live issuance is to freeze an approved treatment.
+
+To approve non-registration on Live later, all of the following are required. None of them is done in this task:
+
+1. Explicit owner approval of the non-registered treatment and wording. Owner-reported facts are not independently verified tax eligibility.
+2. Source `COMMISSION_LIVE_ACCOUNTING_CONFIG` set to `{ status: 'non_registered_approved', vatNumber: null, vatRateBps: null, vatEffectiveDate: null }`.
+3. After the deferred accounting SQL is applied, `commission_accounting_config` set to the same values: `status = 'non_registered_approved'`, `vat_number` null, `vat_rate_bps` null, `vat_effective_date` null.
+4. A later production-issuance approval that lifts `production_issuance_blocked_pending_accounting_configuration`.
+5. Do not fabricate a VAT number. Do not label the treatment zero-rated or VAT-exempt. Do not add VAT above the 17% commission total.
+
+Remaining private Stripe verification, without printing values:
+
+- Confirm the stored production `STRIPE_SECRET_KEY` is the intended Live key.
+- Confirm the stored production `STRIPE_WEBHOOK_SECRET` matches the Live webhook signing secret.
+
+Remaining owner confirmation before Live issuance:
+
+> For BRIDGEHIVE MEDICAL RECRUITMENT LIMITED, HE498387, TIN 60418646N, explicitly approve the non-registered accounting treatment and the required invoice/receipt wording. Confirm that the company currently has no VAT number, that the 17% commission is the total amount payable, and that no VAT is charged on that commission. This approval is a Live accounting decision. It is not a VAT-registration application.
 
 Order:
 

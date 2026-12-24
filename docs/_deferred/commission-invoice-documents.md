@@ -19,6 +19,7 @@
 - TIN is recorded separately from VAT. No company VAT number is recorded. Invoices do not assume VAT registration, exemption or a zero rate.
 - Live accounting treatment stays `unconfigured` until an approved configuration exists. Test and sample previews may show a labelled synthetic accounting fixture that is not approved Live tax treatment.
 - 24 Dec 2026 company documents confirm the issuer identity and TIN `60418646N`. They do not establish VAT registration, non-registration, a VAT number, or approved commission tax treatment. See `commission-issuer-tax-document-review.md`.
+- The accounting model can represent approved non-registration without a VAT number. Live configuration remains `unconfigured`. See `commission-non-registered-accounting.md`.
 - Production email dispatch still refuses while the web backend is production.
 - A receipt is created only when the invoice status becomes `paid`.
 - Processing, `requires_action`, `requires_payment_method`, failed and cancelled payments do not create a paid receipt.

@@ -1,6 +1,6 @@
 # Commission auto-collect — production release manifest
 
-**Status:** production schema reconciled read-only on 21 Dec 2026. Remaining deployment is not approved for execution.  
+**Status:** production schema reconciled read-only on 21 Dec 2026. Readiness rechecked read-only on 24 Dec 2026. Remaining deployment is not approved for execution.  
 **Do not reapply SQL, repair migration history, merge, charge Live, enable cron, build, submit, or OTA from this document alone.**
 
 Both collection gates must stay **OFF**:
@@ -8,12 +8,32 @@ Both collection gates must stay **OFF**:
 - `platform_settings.commission_auto_collect_enabled.enabled = false`
 - `WORKER_COMMISSION_AUTO_COLLECT_CRON` unset, and the route absent from `vercel.json`
 
+Document-email dispatch must also stay **OFF**:
+
+- `WORKER_INVOICE_DOCUMENT_EMAIL_CRON` unset, and the route absent from `vercel.json`
+- Production issuance remains blocked pending approved Live accounting configuration
+
 ## Saved source
 
 - Branch: `feat/commission-auto-collect-manual-retry`
-- HEAD at reconciliation: `d6370537ddbc9447b4ae5d9a11a869b7382bb1b0`
+- Saved candidate SHA: `d39fd6ec047e765cc42b6a2747918356bad57c66`
+- PR: `#69` remains unmerged
+- Saved design SHA: `77249109bb2675abbe98a7c07d12225b9887a83f`
 - Saved SQL: `supabase/deferred_migrations/20261217120000_commission_auto_collect.sql`
 - SHA-256: `e56e797b12d35593d1522934ace88ce5537cdcf24686fc62af639b861a518d64`
+
+Deferred checksums confirmed unchanged on 24 Dec 2026:
+
+| File | SHA-256 |
+| --- | --- |
+| `20261217120000_commission_auto_collect.sql` | `e56e797b12d35593d1522934ace88ce5537cdcf24686fc62af639b861a518d64` |
+| `20261222120000_commission_invoice_documents.sql` | `edebd7fd787a3aab5f6c58fc39ac604cfbd03f965bbdb769c19f41f9a4ebbc2c` |
+| `20261222223000_commission_invoice_numbering.sql` | `08dcabf578d32fae66161dd9cb2d1f23f1a0ee36250d3060fb99a2e2b48b1704` |
+| `20261222223000_commission_invoice_numbering.rollback.sql` | `ec9062444f742d16bbc2dc1f606eb79792faba127de8e245d1d8bfc0f876d6d8` |
+| `20261224110000_test_targeted_auto_collect_claim.sql` | `8f0864fdc49aabd094f48ca6050ce312742394f4feff42959b532b5d4504b17f` |
+| `042_live_worker_invoice_payment_intent.sql` | `7a4dc137d6f0bcffe790dd5abfbc8f3181a1373917894859d929c5217b771692` |
+
+The App information source fix in `d39fd6e` is not in the installed TestFlight binary. Do not treat that SHA as a new production build.
 
 ## Migration reconciliation
 
@@ -33,6 +53,8 @@ The saved migration is present as schema on both projects. Neither project has a
 | Authorization rows | 0 | Present from earlier Test fixtures |
 
 Production invoices currently counted: 1 row with `collection_policy` null. The migration does not rewrite existing invoices.
+
+24 Dec 2026 read-only recheck: production collection flag remains `enabled: false`, auto-collect jobs `0`, authorization rows `0`, and the single production invoice remains `WCI-2026-000002` / `open`. Numbering and document tables remain absent on production.
 
 Do **not** apply this SQL again.
 
@@ -58,12 +80,24 @@ Production function inventory at reconciliation:
 
 - Absent: `create-worker-payment-setup-sheet`, `confirm-worker-payment-authorization`, `collect-worker-invoice-commission`
 - Present and needing this branch’s source: `create-worker-invoice-payment-sheet` v4, `stripe-webhook` v2
+- 24 Dec 2026 function list reconfirmed the same absences and versions. No function was deployed.
 
 Production secret names:
 
 - Present: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
 - Absent: `WORKER_COMMISSION_COLLECT_SECRET`, `STRIPE_MODE`
-- Secret values were not read. Live Stripe account readiness was not inspected.
+- Secret values were not read. Live Stripe account readiness still requires an authenticated Stripe Dashboard or API read; this 24 Dec recheck could not inspect charges, payouts, card capability, webhook events, or signing-secret match because Stripe was signed out.
+
+Production Vercel, 24 Dec 2026:
+
+- Production `APP_PUBLIC_URL` is `https://bridgehive.app`
+- Production public web payloads include the production Supabase ref `hfnymqjrbppculcofaag`
+- Present: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CRON_SECRET`
+- Absent: `STRIPE_SECRET_KEY`, `STRIPE_MODE`, `WORKER_COMMISSION_COLLECT_SECRET`, `WORKER_COMMISSION_AUTO_COLLECT_CRON`, `WORKER_INVOICE_DOCUMENT_EMAIL_CRON`
+- `vercel.json` still registers only worker-push crons
+- Secret values were not printed. Vercel CLI remained logged out; dashboard inspection was used.
+
+Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No VAT registration, exemption, or rate is approved. Production document/email issuance stays blocked.
 
 Order:
 

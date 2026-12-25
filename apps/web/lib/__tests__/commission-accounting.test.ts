@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   COMMISSION_DOCUMENT_ISSUER,
   COMMISSION_LIVE_ACCOUNTING_CONFIG,
+  COMMISSION_OWNER_APPROVED_ACCOUNTING,
   COMMISSION_OWNER_REPORTED_ACCOUNTING_FACTS,
   COMMISSION_TAX_CONFIGURATION_STATUS,
   commissionAccountingNotice,
@@ -63,25 +64,32 @@ function snapshot(
 }
 
 describe('commission accounting treatment', () => {
-  it('keeps Live accounting unconfigured and does not infer non-registration from an empty VAT number', () => {
-    expect(COMMISSION_TAX_CONFIGURATION_STATUS).toBe('unconfigured');
+  it('records owner-approved Live non-registration and does not infer it from an empty VAT number', () => {
+    expect(COMMISSION_TAX_CONFIGURATION_STATUS).toBe('non_registered_approved');
     expect(COMMISSION_LIVE_ACCOUNTING_CONFIG).toEqual({
-      status: 'unconfigured',
+      status: 'non_registered_approved',
       vatNumber: null,
       vatRateBps: null,
       vatEffectiveDate: null,
     });
+    expect(COMMISSION_OWNER_APPROVED_ACCOUNTING.recordedAs).toBe(
+      'owner_approved_not_independently_verified',
+    );
+    expect(COMMISSION_OWNER_APPROVED_ACCOUNTING.wordingEn).toBe(
+      'BridgeHive is not VAT registered. No VAT is charged on this commission. The 17% commission is the total amount payable.',
+    );
     expect(COMMISSION_OWNER_REPORTED_ACCOUNTING_FACTS.recordedAs).toBe(
       'owner_reported_not_independently_verified',
     );
     expect(COMMISSION_OWNER_REPORTED_ACCOUNTING_FACTS.vatAppliedFor).toBe(false);
-    expect(productionDocumentIssuanceBlockers()).toContain('live_tax_treatment_unconfigured');
+    expect(productionDocumentIssuanceBlockers()).toEqual([]);
+    expect(commissionAccountingReadiness().ready).toBe(true);
     expect(
       productionDocumentIssuanceBlockers({
+        taxConfigurationStatus: 'unconfigured',
         vatNumber: null,
       }),
     ).toContain('live_tax_treatment_unconfigured');
-    expect(commissionAccountingReadiness().ready).toBe(false);
   });
 
   it('lets an explicitly approved non-registered treatment satisfy accounting readiness without a VAT number', () => {

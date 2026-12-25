@@ -14,7 +14,9 @@ These artifacts are **source-preserved** outside the active migration set.
 | Payment method information card | worker-mobile Payment method screen | Local/Test preview only. **Installed TestFlight build 16 unchanged.** Evidence: `payment-method-info-card-preview-evidence.md` |
 | Test-only targeted auto-collect claim | `../supabase/deferred_migrations/20261224110000_test_targeted_auto_collect_claim.sql` | Applied to Bridge-Hive-Test only. **Production apply not authorized.** |
 | Physical TestFlight authentication | Test invoice `TEST-BH-INV-1007` | Physical TestFlight build 16 PASS. Collection left off. Evidence: `commission-physical-auth-testflight-evidence.md` |
-| Commission issuer and Live tax-document review | `commission-issuer-tax-document-review.md` | Issuer identity matches the 24 Dec 2026 company documents. Live VAT status and commission tax treatment remain unverified. Production issuance stays blocked. |
-| Commission non-registered accounting treatment | `commission-non-registered-accounting.md` + `../supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` | Applied to Bridge-Hive-Test only. Test config restored to `unconfigured`. Live config remains `unconfigured`. Evidence: `commission-accounting-test-evidence.md` |
+| Commission issuer and Live tax-document review | `commission-issuer-tax-document-review.md` | Issuer identity matches the 24 Dec 2026 company documents. Owner later approved Live non-registration. Production issuance stays blocked. |
+| Commission non-registered accounting treatment | `commission-non-registered-accounting.md` + `../supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` | Applied to Bridge-Hive-Test only. Test config restored to `unconfigured`. Evidence: `commission-accounting-test-evidence.md` |
+| Commission owner accounting approval | `commission-owner-accounting-approval.md` | Owner approved Live non-registration on 24 Dec 2026. Source config prepared. Production SQL/config unapplied. |
+| Production Stripe secret verification | `commission-stripe-secret-verification.md` | Read-only. Both Live secret matches remain Unverified. Values were not read or printed. |
 
 Do not move remaining deferred packages into `supabase/migrations/` or deploy them without an explicit approval scoped to that package.

@@ -87,7 +87,7 @@ English invoice and receipt emails used `€27.20` and `No VAT is charged on thi
 ## Final gate state
 
 - Test accounting migration applied; Test config restored to `unconfigured`.
-- Source Live configuration remains `unconfigured`.
+- At Test verification time, source Live configuration remained `unconfigured`. Later owner approval and source configuration are recorded in `commission-owner-accounting-approval.md`.
 - Production accounting SQL unapplied. Production issuance stays blocked.
 - Collection flag false. Hosted collect cron unset. Document-email dispatch off. Pending Test emails were not resent.
 - No production SQL/configuration, secret change, merge, deployment, Live charge, email send, build, OTA or submission.

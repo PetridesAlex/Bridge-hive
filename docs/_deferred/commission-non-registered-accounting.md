@@ -2,7 +2,8 @@
 
 **Date:** 24 December 2026  
 **Accounting source SHA:** `a85f1ac6d890c642546307fdfb7d8a326869a73e`  
-**Status:** Test migration applied to Bridge-Hive-Test only. Live/production configuration remains `unconfigured`.  
+**Owner-approval source SHA:** recorded in `commission-auto-collect-production-manifest.md`  
+**Status:** Owner approved Live non-registration on 24 December 2026. Source configuration is `non_registered_approved`. Production SQL/config remain unapplied. Test config remains `unconfigured`.  
 **Do not apply** `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` to production without explicit approval.  
 **Test evidence:** `commission-accounting-test-evidence.md`  
 **Do not apply for VAT registration in this task.** Production issuance stays blocked.
@@ -28,12 +29,14 @@ The source now distinguishes:
 | `non_registered_approved` | Explicitly approved non-registration | Ready without a VAT number |
 | `registered_approved` | Registered, with approved number, rate and effective date | Ready only when those fields are present |
 
-An empty VAT-number field never selects non-registration. Live source configuration remains:
+An empty VAT-number field never selects non-registration. After the 24 December 2026 owner approval, Live source configuration is:
 
-- `COMMISSION_LIVE_ACCOUNTING_CONFIG.status = unconfigured`
+- `COMMISSION_LIVE_ACCOUNTING_CONFIG.status = non_registered_approved`
 - VAT number `null`
 - VAT rate `null`
 - VAT effective date `null`
+
+See `commission-owner-accounting-approval.md`. Production database configuration is still unapplied.
 
 ## Document behaviour
 

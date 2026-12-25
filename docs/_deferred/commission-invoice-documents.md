@@ -17,9 +17,9 @@
 - Issue snapshots freeze invoice number, persisted totals, issuer identity, worker name and billing email.
 - Issuer identity is BRIDGEHIVE MEDICAL RECRUITMENT LIMITED, company registration `HE 498387`, TIN `60418646N`, registered office `Αρχιεπισκόπου Μακαρίου Γ’ 237, DIANA HOUSE, 5ος όροφος, Διαμ./Γραφείο 518, 3105 Λεμεσός, Κύπρος`. Website and support remain `https://bridgehive.app` and `support@bridgehive.app`.
 - TIN is recorded separately from VAT. No company VAT number is recorded. Invoices do not assume VAT registration, exemption or a zero rate.
-- Live accounting treatment stays `unconfigured` until an approved configuration exists. Test and sample previews may show a labelled synthetic accounting fixture that is not approved Live tax treatment.
-- 24 Dec 2026 company documents confirm the issuer identity and TIN `60418646N`. They do not establish VAT registration, non-registration, a VAT number, or approved commission tax treatment. See `commission-issuer-tax-document-review.md`.
-- The accounting model can represent approved non-registration without a VAT number. Live configuration remains `unconfigured`. The accounting migration is applied on Bridge-Hive-Test only. See `commission-non-registered-accounting.md` and `commission-accounting-test-evidence.md`.
+- Live accounting treatment follows the owner-approved source configuration. Test and sample previews may show a labelled synthetic accounting fixture that is not approved Live tax treatment.
+- 24 Dec 2026 company documents confirm the issuer identity and TIN `60418646N`. See `commission-issuer-tax-document-review.md`.
+- The owner approved non-registration without a VAT number on 24 Dec 2026. Source configuration is `non_registered_approved`. Production SQL/config remain unapplied. The accounting migration is applied on Bridge-Hive-Test only. See `commission-owner-accounting-approval.md`, `commission-non-registered-accounting.md` and `commission-accounting-test-evidence.md`.
 - Production email dispatch still refuses while the web backend is production.
 - A receipt is created only when the invoice status becomes `paid`.
 - Processing, `requires_action`, `requires_payment_method`, failed and cancelled payments do not create a paid receipt.

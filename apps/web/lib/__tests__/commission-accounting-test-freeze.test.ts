@@ -60,9 +60,15 @@ function frozenTestSnapshot(
 }
 
 describe('Bridge-Hive-Test accounting freeze wording', () => {
-  it('keeps Live source unconfigured and does not treat Test fixtures as Live approval', () => {
-    expect(COMMISSION_LIVE_ACCOUNTING_CONFIG.status).toBe('unconfigured');
-    expect(productionDocumentIssuanceBlockers()).toContain('live_tax_treatment_unconfigured');
+  it('keeps unknown and pending blocked and does not treat Test fixtures as independent tax verification', () => {
+    expect(COMMISSION_LIVE_ACCOUNTING_CONFIG.status).toBe('non_registered_approved');
+    expect(productionDocumentIssuanceBlockers()).toEqual([]);
+    expect(
+      productionDocumentIssuanceBlockers({
+        taxConfigurationStatus: 'unconfigured',
+        vatNumber: null,
+      }),
+    ).toContain('live_tax_treatment_unconfigured');
     expect(
       commissionAccountingReadiness({
         status: 'unconfigured',

@@ -1,7 +1,8 @@
 /**
  * Live commission accounting treatment.
- * Empty VAT fields never imply non-registration. Production stays unconfigured
- * until an explicit approved configuration is recorded.
+ * Empty VAT fields never imply non-registration. The 24 Dec 2026 owner
+ * approval records explicit non-registration. This is not independently
+ * verified tax eligibility.
  */
 
 import { formatMoneyMinor } from './money';
@@ -32,13 +33,26 @@ export type CommissionAccountingConfig = {
   vatEffectiveDate: string | null;
 };
 
-/** Live/production configuration remains unconfigured in this source. */
+/**
+ * Owner-approved Live accounting configuration, 24 December 2026.
+ * Not independently verified tax eligibility. No VAT number or effective date.
+ */
 export const COMMISSION_LIVE_ACCOUNTING_CONFIG: CommissionAccountingConfig = {
-  status: 'unconfigured',
+  status: 'non_registered_approved',
   vatNumber: null,
   vatRateBps: null,
   vatEffectiveDate: null,
 };
+
+export const COMMISSION_OWNER_APPROVED_ACCOUNTING = {
+  approvedOn: '2026-12-24',
+  recordedAs: 'owner_approved_not_independently_verified',
+  wordingEn:
+    'BridgeHive is not VAT registered. No VAT is charged on this commission. The 17% commission is the total amount payable.',
+  wordingEl:
+    'Η BridgeHive δεν είναι εγγεγραμμένη στο ΦΠΑ. Δεν χρεώνεται ΦΠΑ σε αυτή την προμήθεια. Η προμήθεια 17% είναι το συνολικό πληρωτέο ποσό.',
+  vatIncludedInSameTotalIfLaterApplicable: true,
+} as const;
 
 export const COMMISSION_OWNER_REPORTED_ACCOUNTING_FACTS = {
   recordedAs: 'owner_reported_not_independently_verified',

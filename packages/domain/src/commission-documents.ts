@@ -9,6 +9,7 @@ import {
   commissionAccountingIsReadyStatus,
   commissionAccountingNotice,
   commissionAccountingReadiness,
+  isCommissionAccountingStatus,
   type CommissionAccountingConfig,
 } from './commission-accounting';
 import { formatMoneyMinor } from './money';
@@ -38,7 +39,7 @@ export const COMMISSION_DOCUMENT_ISSUER = {
   website: COMMISSION_DOCUMENT_WEBSITE,
 } as const;
 
-/** Live accounting treatment stays unset until an approved configuration exists. */
+/** Live accounting treatment follows the owner-approved source configuration. */
 export const COMMISSION_TAX_CONFIGURATION_STATUS = COMMISSION_LIVE_ACCOUNTING_CONFIG.status;
 
 export { commissionAccountingIsReadyStatus };
@@ -137,12 +138,9 @@ export function productionDocumentIssuanceBlockers(input?: {
   if (!issuer.tin.trim()) blockers.push('missing_issuer_tin');
 
   const config: CommissionAccountingConfig = input?.accountingConfig ?? {
-    status:
-      input?.taxConfigurationStatus === 'non_registered_approved' ||
-      input?.taxConfigurationStatus === 'registration_pending' ||
-      input?.taxConfigurationStatus === 'registered_approved'
-        ? input.taxConfigurationStatus
-        : COMMISSION_LIVE_ACCOUNTING_CONFIG.status,
+    status: isCommissionAccountingStatus(input?.taxConfigurationStatus)
+      ? input.taxConfigurationStatus
+      : COMMISSION_LIVE_ACCOUNTING_CONFIG.status,
     vatNumber: input?.vatNumber ?? COMMISSION_LIVE_ACCOUNTING_CONFIG.vatNumber,
     vatRateBps: input?.vatRateBps ?? COMMISSION_LIVE_ACCOUNTING_CONFIG.vatRateBps,
     vatEffectiveDate: input?.vatEffectiveDate ?? COMMISSION_LIVE_ACCOUNTING_CONFIG.vatEffectiveDate,

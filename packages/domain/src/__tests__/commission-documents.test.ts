@@ -20,8 +20,14 @@ describe('commission documents', () => {
     expect(COMMISSION_DOCUMENT_ISSUER.vatNumber).toBeNull();
     expect(COMMISSION_DOCUMENT_ISSUER.address).toContain('Αρχιεπισκόπου Μακαρίου Γ’ 237');
     expect(COMMISSION_DOCUMENT_ISSUER.website).toBe('https://bridgehive.app');
-    expect(productionDocumentIssuanceBlockers()).toContain('live_tax_treatment_unconfigured');
+    expect(productionDocumentIssuanceBlockers()).toEqual([]);
     expect(productionDocumentIssuanceBlockers()).not.toContain('missing_issuer_tin');
+    expect(
+      productionDocumentIssuanceBlockers({
+        taxConfigurationStatus: 'unconfigured',
+        vatNumber: null,
+      }),
+    ).toContain('live_tax_treatment_unconfigured');
     expect(
       commissionDocumentTaxNotice({
         taxConfigurationStatus: 'unconfigured',

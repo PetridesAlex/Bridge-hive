@@ -2,7 +2,7 @@
 
 **Reviewed:** 24 December 2026  
 **HEAD at review:** `4eb1875068381129cbe47531c37cdaadc92868ed`  
-**Status:** issuer identity already matches the supplied company documents. Live VAT status and commission tax treatment remain unverified. Production issuance stays blocked.
+**Status:** issuer identity already matches the supplied company documents. Owner approved Live non-registration on 24 December 2026. That approval is not independently verified tax eligibility. Production issuance stays blocked.
 
 This note is sanitized. Certificate scans, TAXISnet credentials, officer names, and shareholder details are not stored in Git, public PDFs, app content, or emails. No tax portal was accessed. No government application, production configuration, or deployment was completed.
 
@@ -38,26 +38,23 @@ The company certificates, beneficial-ownership extract, and memorandum/articles 
 
 Absence of a VAT certificate in this pack is not confirmation that the company is unregistered. It also does not justify `VAT 0%`, `VAT exempt`, or `not VAT registered`.
 
-## Existing configuration kept unchanged
+## Source configuration after owner approval
 
-- `COMMISSION_TAX_CONFIGURATION_STATUS` remains `unconfigured`
+- `COMMISSION_TAX_CONFIGURATION_STATUS` follows Live source `non_registered_approved`
 - `vatNumber` remains `null`
 - `tinIsVatNumber` remains `false`
 - Production document dispatch still returns `production_issuance_blocked_pending_accounting_configuration`
+- Production SQL/config remain unapplied
 - Commission remains 17% (`1700` bps)
 - Invoice due period remains 10 days
 - Issued invoices were not reinterpreted
 
 ## Later owner-reported update
 
-On 24 December 2026 the owner/user reported that the company currently has no VAT number, has not started trading, has turnover below the general registration threshold, and charges a 17% commission total inclusive of VAT where applicable. Those statements are recorded as owner-reported facts, not independently verified tax eligibility. The source can now represent an explicitly approved non-registered treatment, but Live configuration remains `unconfigured` until that approval is recorded. See `commission-non-registered-accounting.md`.
+On 24 December 2026 the owner/user reported that the company currently has no VAT number, has not started trading, has turnover below the general registration threshold, and charges a 17% commission total inclusive of VAT where applicable. Those statements are recorded as owner-reported facts, not independently verified tax eligibility. See `commission-non-registered-accounting.md`.
 
-## Remaining owner / accountant confirmation
+## Owner approval recorded
 
-The supplied company documents still do not independently verify VAT eligibility. The owner-reported facts above do not change that. Live accounting remains `unconfigured` until an explicit approval is recorded.
+On 24 December 2026 the owner explicitly confirmed: “BridgeHive is not VAT registered. No VAT is charged on this commission. The 17% commission is the total amount payable.” If VAT becomes applicable later, it is included within the same 17% total. This is an owner-approved Live accounting treatment, not independently verified tax eligibility. See `commission-owner-accounting-approval.md`.
 
-Remaining confirmation before Live issuance:
-
-> For BRIDGEHIVE MEDICAL RECRUITMENT LIMITED, HE498387, TIN 60418646N, explicitly approve the non-registered accounting treatment and the required invoice/receipt wording. Confirm that the company currently has no VAT number, that the 17% commission is the total amount payable, and that no VAT is charged on that commission. This approval is a Live accounting decision. It is not a VAT-registration application.
-
-Do not apply for VAT registration merely to unblock the app.
+Production SQL/config and Live issuance remain separately gated.

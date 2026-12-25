@@ -1,6 +1,6 @@
 # Commission auto-collect — production release manifest
 
-**Status:** production schema reconciled read-only on 21 Dec 2026. Readiness rechecked read-only on 24 Dec 2026, including a signed-in Live Stripe Dashboard inspection. Remaining deployment is not approved for execution.  
+**Status:** production schema reconciled read-only on 21 Dec 2026. Readiness rechecked read-only on 24 Dec 2026. Owner approved Live non-registration on 24 Dec 2026 and source accounting configuration is prepared. Remaining deployment is not approved for execution.  
 **Do not reapply SQL, repair migration history, merge, charge Live, enable cron, build, submit, or OTA from this document alone.**
 
 Both collection gates must stay **OFF**:
@@ -11,15 +11,16 @@ Both collection gates must stay **OFF**:
 Document-email dispatch must also stay **OFF**:
 
 - `WORKER_INVOICE_DOCUMENT_EMAIL_CRON` unset, and the route absent from `vercel.json`
-- Production issuance remains blocked pending approved Live accounting configuration
+- Production issuance remains blocked pending a later production accounting-config update and a later production-issuance approval
 
 ## Saved source
 
 - Branch: `feat/commission-auto-collect-manual-retry`
-- Saved candidate SHA: `d39fd6ec047e765cc42b6a2747918356bad57c66`
+- Previous saved candidate SHA: `139dd150cd8627c6be1b35cdf85035be435be50a`
 - Accounting source SHA: `a85f1ac6d890c642546307fdfb7d8a326869a73e`
 - Test accounting verification SHA: `80f259ee2e4451460079fe0e6186c93d6c77142a`
-- Final saved source SHA: `d41e680a9228814e195a3f4ae5c4f8150dd0fd58`
+- Owner-approval source SHA: recorded after this save
+- Final saved source / documentation SHA: recorded after this save
 - PR: `#69` remains unmerged
 - Saved design SHA: `77249109bb2675abbe98a7c07d12225b9887a83f`
 - Saved SQL: `supabase/deferred_migrations/20261217120000_commission_auto_collect.sql`
@@ -111,7 +112,7 @@ Production Vercel, 24 Dec 2026:
 - `vercel.json` still registers only worker-push crons
 - Secret values were not printed. Vercel CLI remained logged out; dashboard inspection was used.
 
-Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No VAT registration, exemption, or rate is approved. Production document/email issuance stays blocked. Empty VAT fields do not select non-registration. See `commission-issuer-tax-document-review.md` and `commission-non-registered-accounting.md`.
+Owner-approved Live source accounting is `non_registered_approved`, with no VAT number, rate, or effective date. TIN `60418646N` is not a VAT number. This approval is not independently verified tax eligibility. Production database accounting configuration remains unapplied. Production document/email issuance stays blocked. Empty VAT fields do not select non-registration. See `commission-owner-accounting-approval.md`, `commission-issuer-tax-document-review.md` and `commission-non-registered-accounting.md`.
 
 ### Non-registered accounting source
 
@@ -123,37 +124,91 @@ Live accounting remains `unconfigured`. TIN `60418646N` is not a VAT number. No 
 - Apply on production only after `20261222120000_commission_invoice_documents.sql`, and only with separate approval.
 - Applying the documents package after the accounting package would replace the snapshot function and must not be done without re-applying the accounting package.
 - Existing snapshots are returned unchanged. This SQL does not rewrite issued invoices or receipts.
-- Test approval fixtures are not Live company approval. Source Live configuration remains `unconfigured`.
+- Test approval fixtures are not Live company approval. Test config remains `unconfigured`.
+- Source Live configuration is now owner-approved `non_registered_approved`. See `commission-owner-accounting-approval.md`.
 
-To approve non-registration on Live later, all of the following are required. None of them is done in this task:
+Owner approval recorded on 24 December 2026:
 
-1. Explicit owner approval of the non-registered treatment and wording. Owner-reported facts are not independently verified tax eligibility.
-2. Source `COMMISSION_LIVE_ACCOUNTING_CONFIG` set to `{ status: 'non_registered_approved', vatNumber: null, vatRateBps: null, vatEffectiveDate: null }`.
-3. After the deferred accounting SQL is applied, `commission_accounting_config` set to the same values: `status = 'non_registered_approved'`, `vat_number` null, `vat_rate_bps` null, `vat_effective_date` null.
-4. A later production-issuance approval that lifts `production_issuance_blocked_pending_accounting_configuration`.
-5. Do not fabricate a VAT number. Do not label the treatment zero-rated or VAT-exempt. Do not add VAT above the 17% commission total.
+> BridgeHive is not VAT registered. No VAT is charged on this commission. The 17% commission is the total amount payable.
 
-Remaining private Stripe verification, without printing values:
+If VAT becomes applicable later, it is included within the same 17% total, not added on top. Approved Greek wording is recorded in `commission-owner-accounting-approval.md`. This is not independently verified tax eligibility.
 
-- Confirm the stored production `STRIPE_SECRET_KEY` is the intended Live key.
-- Confirm the stored production `STRIPE_WEBHOOK_SECRET` matches the Live webhook signing secret.
+Still required later, and not done in this task:
 
-Remaining owner confirmation before Live issuance:
+1. After documents SQL, apply accounting SQL, then set production `commission_accounting_config` to `status = 'non_registered_approved'`, `vat_number` null, `vat_rate_bps` null, `vat_effective_date` null.
+2. A later production-issuance approval that lifts `production_issuance_blocked_pending_accounting_configuration`.
+3. Do not fabricate a VAT number. Do not label the treatment zero-rated or VAT-exempt. Do not add VAT above the 17% commission total.
 
-> For BRIDGEHIVE MEDICAL RECRUITMENT LIMITED, HE498387, TIN 60418646N, explicitly approve the non-registered accounting treatment and the required invoice/receipt wording. Confirm that the company currently has no VAT number, that the 17% commission is the total amount payable, and that no VAT is charged on that commission. This approval is a Live accounting decision. It is not a VAT-registration application.
+Private Stripe verification, without printing values:
+
+- Production `STRIPE_SECRET_KEY` is the intended Live key: **Unverified**. Method: hosted Edge secret names are present; stored values cannot be read back. See `commission-stripe-secret-verification.md`.
+- Production `STRIPE_WEBHOOK_SECRET` matches the Live webhook destination secret: **Unverified**. Same limitation.
+
+## Exact production approval payload
+
+This payload is prepared only. It is not approved for execution by this document.
+
+Keep PR `#69` unmerged until a later merge approval. Keep collection, hosted cron and email dispatch **OFF**.
+
+Do **not**:
+
+- Reapply `20261217120000_commission_auto_collect.sql`
+- Apply `042_live_worker_invoice_payment_intent.sql`
+- Apply Test-only `20261224110000_test_targeted_auto_collect_claim.sql` to production
+- Repair migration history
+- Rotate or overwrite Stripe secrets in this step
+- Create a Live charge, send email, enable collection, build, OTA or submit
+
+Required later production SQL, in this order, each with its own apply approval:
+
+1. Numbering: `supabase/deferred_migrations/20261222223000_commission_invoice_numbering.sql`  
+   SHA-256: `08dcabf578d32fae66161dd9cb2d1f23f1a0ee36250d3060fb99a2e2b48b1704`
+2. Documents: `supabase/deferred_migrations/20261222120000_commission_invoice_documents.sql`  
+   SHA-256: `edebd7fd787a3aab5f6c58fc39ac604cfbd03f965bbdb769c19f41f9a4ebbc2c`
+3. Accounting **after documents**: `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql`  
+   SHA-256: `d8e8930f816e01c4c6b37724f2a933c1e7d0d536765979dfb9b1cb6b627ad742`
+
+Exact later production accounting-config update, only after step 3:
+
+```
+status = 'non_registered_approved'
+vat_number = null
+vat_rate_bps = null
+vat_effective_date = null
+```
+
+Required later functions / web release and server configuration:
+
+- Set missing server-only `WORKER_COMMISSION_COLLECT_SECRET`. Confirm Live `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` without printing values.
+- Deploy `create-worker-payment-setup-sheet` and `confirm-worker-payment-authorization` with JWT verification on.
+- Deploy `collect-worker-invoice-commission` with JWT verification off, still requiring service-role or collect-secret bearer.
+- Redeploy `create-worker-invoice-payment-sheet` and `stripe-webhook` from the approved candidate.
+- Deploy web including `/api/internal/worker-commission-auto-collect`. Do not add that path to `vercel.json`.
+- Leave `WORKER_COMMISSION_AUTO_COLLECT_CRON` and `WORKER_INVOICE_DOCUMENT_EMAIL_CRON` unset.
+- Keep `platform_settings.commission_auto_collect_enabled.enabled = false`.
+
+Existing incomplete Live payment reconciliation boundary:
+
+- Production invoice `WCI-2026-000002` remains `open`.
+- Live Dashboard previously showed one Incomplete €31.88 PaymentIntent for that invoice, created 15 Dec 2026. Confirm attempts returned 400. No successful Live charge was created during inspection.
+- The production invoice row still had no stored Stripe customer, Checkout Session, or PaymentIntent id.
+- Do not reconcile, retry, or complete that Live payment as part of this source save.
+
+Collection, hosted cron and email dispatch remain off.
 
 Order:
 
-1. Keep the production collection flag false. Do not set `WORKER_COMMISSION_AUTO_COLLECT_CRON=1`.
-2. Set the missing server-only secret `WORKER_COMMISSION_COLLECT_SECRET`. Confirm Live `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` without printing values.
-3. Deploy `create-worker-payment-setup-sheet` and `confirm-worker-payment-authorization` with JWT verification on.
-4. Deploy `collect-worker-invoice-commission` with JWT verification off, still requiring service-role or collect-secret bearer.
-5. Redeploy `create-worker-invoice-payment-sheet` and `stripe-webhook` from this branch.
-6. Confirm the Live webhook endpoint is production `stripe-webhook`, signature-verified, and subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `checkout.session.expired`, `charge.refunded`, and `charge.refund.updated`.
-7. Deploy web including `/api/internal/worker-commission-auto-collect`. Do not add that path to `vercel.json`. Leave the cron variable unset. The runner prefers `WORKER_COMMISSION_COLLECT_SECRET` when it is at least 16 characters.
-8. Reconfirm flag false, cron unset, and collect skipped while disabled.
-9. Ship a later production mobile binary only after separate build approval. Current production TestFlight build 14 does not contain the payment-method screen. Production public config must use the production Supabase URL, `EXPO_PUBLIC_STRIPE_PAYMENTS_MODE=live`, and a `pk_live_` publishable key.
-10. Enable either gate only after a separate activation approval.
+1. Keep the production collection flag false. Do not set `WORKER_COMMISSION_AUTO_COLLECT_CRON=1`. Keep `WORKER_INVOICE_DOCUMENT_EMAIL_CRON` unset.
+2. Apply numbering SQL, then documents SQL, then accounting SQL. Then apply the exact production accounting-config update above.
+3. Privately confirm Live `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` without printing values. Set the missing server-only secret `WORKER_COMMISSION_COLLECT_SECRET`.
+4. Deploy `create-worker-payment-setup-sheet` and `confirm-worker-payment-authorization` with JWT verification on.
+5. Deploy `collect-worker-invoice-commission` with JWT verification off, still requiring service-role or collect-secret bearer.
+6. Redeploy `create-worker-invoice-payment-sheet` and `stripe-webhook` from this branch.
+7. Confirm the Live webhook endpoint is production `stripe-webhook`, signature-verified, and subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `checkout.session.expired`, `charge.refunded`, and `charge.refund.updated`.
+8. Deploy web including `/api/internal/worker-commission-auto-collect`. Do not add that path to `vercel.json`. Leave the cron variable unset. The runner prefers `WORKER_COMMISSION_COLLECT_SECRET` when it is at least 16 characters.
+9. Reconfirm flag false, cron unset, email dispatch off, and collect skipped while disabled.
+10. Ship a later production mobile binary only after separate build approval. Current production TestFlight build 14 does not contain the payment-method screen. Production public config must use the production Supabase URL, `EXPO_PUBLIC_STRIPE_PAYMENTS_MODE=live`, and a `pk_live_` publishable key.
+11. Enable collection or email dispatch only after a separate activation approval. A later production-issuance approval is also required before lifting `production_issuance_blocked_pending_accounting_configuration`.
 
 ## Server-only secrets
 

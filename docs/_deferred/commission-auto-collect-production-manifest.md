@@ -21,7 +21,7 @@ Document-email dispatch must also stay **OFF**:
 - Test accounting verification SHA: `80f259ee2e4451460079fe0e6186c93d6c77142a`
 - Owner-approval source SHA: `a6b19c840d0d74e41e2bc2dd81915a66a6c365e5`
 - Documentation SHA: `5d291d76e5d687fb64c07dbfb6c96fc79ac11e6f`
-- Pushed branch SHA: `6804ba3795cbb8d3841ffb622d70ebf79d8975a8`
+- Pushed branch SHA: `f6ca4189498ac03f7a6281145fcd7f05b568fe3c`
 - PR: `#69` remains unmerged
 - Saved design SHA: `77249109bb2675abbe98a7c07d12225b9887a83f`
 - Saved SQL: `supabase/deferred_migrations/20261217120000_commission_auto_collect.sql`

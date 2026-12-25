@@ -2,7 +2,7 @@
 
 **Date:** 24 December 2026  
 **Accounting source SHA:** `a85f1ac6d890c642546307fdfb7d8a326869a73e`  
-**Owner-approval source SHA:** recorded in `commission-auto-collect-production-manifest.md`  
+**Owner-approval source SHA:** `a6b19c840d0d74e41e2bc2dd81915a66a6c365e5`  
 **Status:** Owner approved Live non-registration on 24 December 2026. Source configuration is `non_registered_approved`. Production SQL/config remain unapplied. Test config remains `unconfigured`.  
 **Do not apply** `supabase/deferred_migrations/20261224160000_commission_accounting_treatment.sql` to production without explicit approval.  
 **Test evidence:** `commission-accounting-test-evidence.md`  

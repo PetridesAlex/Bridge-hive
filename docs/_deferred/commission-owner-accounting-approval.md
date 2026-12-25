@@ -1,6 +1,7 @@
 # Commission accounting — owner approval
 
 **Date:** 24 December 2026  
+**Owner-approval source SHA:** `a6b19c840d0d74e41e2bc2dd81915a66a6c365e5`  
 **Recorded as:** owner-approved Live accounting treatment  
 **Not recorded as:** independently verified tax eligibility
 

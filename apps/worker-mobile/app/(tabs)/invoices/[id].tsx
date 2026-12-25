@@ -8,6 +8,8 @@ import {
   PENDING_CONFIRMATION_MAX_MS,
   PENDING_CONFIRMATION_POLL_MS,
   resolveInvoiceDetailUiState,
+  resolveInvoicePaymentRecovery,
+  type InvoicePaymentFailureClass,
   WORKER_COMMISSION_EXPLAINER,
   workerInvoiceStatusLabel,
   type WorkerInvoiceStatus,
@@ -52,7 +54,22 @@ import {
 } from '@/constants/stripe';
 import { colors, shadows, spacing, typography } from '@/constants/theme';
 import { useInvoice } from '@/hooks/useInvoice';
-import { isAppReviewDemoInvoiceId } from '@/lib/app-review-demo';
+import { useTranslation } from '@/i18n/locale-provider';
+import {
+  APP_REVIEW_DEMO_INVOICE_ID,
+  completeAppReviewDemoPayment,
+  isAppReviewDemoInvoiceId,
+} from '@/lib/app-review-demo';
+import {
+  getMyInvoiceDocumentStatus,
+  type InvoiceDocumentStatus,
+} from '@/lib/invoice-documents';
+import {
+  prepareInvoicePdfFile,
+  runInvoicePdfAction,
+  type InvoicePdfAction,
+  type InvoicePdfKind,
+} from '@/lib/invoice-pdf-actions';
 import {
   startWorkerInvoiceCheckout,
   startWorkerInvoicePaymentSheet,
@@ -177,9 +194,13 @@ export default function InvoiceDetailScreen() {
     isPaymentSandboxTester,
     canPerformLiveMarketplaceActions,
   } = useAuth();
+  const { t } = useTranslation();
   const { invoice, loading, error, refresh } = useInvoice(id, user?.id, {
     authLoading,
   });
+  const [documents, setDocuments] = useState<InvoiceDocumentStatus | null>(null);
+  const [documentError, setDocumentError] = useState<string>();
+  const [documentBusy, setDocumentBusy] = useState(false);
   const demoInvoice = isAppReviewDemo || isAppReviewDemoInvoiceId(id);
   const sandboxBuild = isSandboxPaymentsBuild();
   const stripeConfigured = isStripePaymentsConfigured();
@@ -204,6 +225,69 @@ export default function InvoiceDetailScreen() {
       setPollTimedOut(false);
     }
   }, [invoice?.status]);
+
+  useEffect(() => {
+    if (!invoice?.id) {
+      setDocuments(null);
+      return;
+    }
+    if (demoInvoice) {
+      setDocuments({
+        billingEmail: user?.email ?? null,
+        receiptAvailable: invoice.status === 'paid',
+        receiptNumber: invoice.status === 'paid' ? 'DEMO-RCP-001' : null,
+        invoiceDelivery: null,
+        receiptDelivery: null,
+        unavailable: false,
+      });
+      return;
+    }
+    let cancelled = false;
+    void getMyInvoiceDocumentStatus(invoice.id).then((status) => {
+      if (!cancelled) setDocuments(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [demoInvoice, invoice?.id, invoice?.status, user?.email]);
+
+  const openDocument = async (kind: InvoicePdfKind, action: InvoicePdfAction) => {
+    if (!invoice?.id) return;
+    setDocumentBusy(true);
+    setDocumentError(undefined);
+    try {
+      const prepared = await prepareInvoicePdfFile({
+        kind,
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoice_number,
+        receiptNumber: documents?.receiptNumber,
+        demo: demoInvoice,
+      });
+      if (!prepared.file) {
+        setDocumentError(prepared.error ?? t('invoices.documentMissing'));
+        return;
+      }
+      const result = await runInvoicePdfAction(action, prepared.file, {
+        missingFile: t('invoices.documentMissing'),
+        invalidPdf: t('invoices.documentInvalid'),
+        viewerUnavailable: t('invoices.documentViewerUnavailable'),
+        shareUnavailable: t('invoices.documentShareUnavailable'),
+        printFallback: t('invoices.documentPrintFallback'),
+        actionFailed: t('invoices.documentActionFailed'),
+      });
+      if (result.error) {
+        setDocumentError(result.error);
+        return;
+      }
+      if (result.notice) {
+        setDocumentError(result.notice);
+      }
+    } catch {
+      setDocumentError(t('invoices.documentActionFailed'));
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!pendingHint || !user?.id) return;
@@ -383,6 +467,19 @@ export default function InvoiceDetailScreen() {
   };
 
   const onPay = async () => {
+    if (demoInvoice) {
+      if (!invoice || invoice.id !== APP_REVIEW_DEMO_INVOICE_ID) return;
+      setPaying(true);
+      setPayError(undefined);
+      const result = await completeAppReviewDemoPayment(invoice.id);
+      setPaying(false);
+      if (result.error) {
+        setPayError(result.error);
+        return;
+      }
+      await refresh();
+      return;
+    }
     if (Platform.OS === 'web' || !stripeConfigured) {
       await onPayWithHostedCheckout();
       return;
@@ -454,16 +551,26 @@ export default function InvoiceDetailScreen() {
   const isSandboxInvoice = Boolean(
     invoice.is_sandbox || invoice.label === 'TEST' || sandboxBuild,
   );
-  const payable = sandboxBuild
-    ? isPaymentSandboxTester &&
-      !isAppReviewDemo &&
-      isWorkerInvoicePayable(status)
-    : canPerformLiveMarketplaceActions && isWorkerInvoicePayable(status);
+  const payable = demoInvoice
+    ? invoice.id === APP_REVIEW_DEMO_INVOICE_ID && isWorkerInvoicePayable(status)
+    : sandboxBuild
+      ? isPaymentSandboxTester && isWorkerInvoicePayable(status)
+      : canPerformLiveMarketplaceActions && isWorkerInvoicePayable(status);
   const showPendingBanner =
     (uiState === 'payment_confirmation_pending' ||
       (pendingHint && status !== 'paid' && pollTimedOut)) &&
     status !== 'paid';
-  const payLabel = `Pay ${formatMoney(invoice.commission_amount_minor, invoice.currency)}`;
+  const amountLabel = formatMoney(invoice.commission_amount_minor, invoice.currency);
+  const failureClass = ((invoice as { last_payment_failure_class?: string | null })
+    .last_payment_failure_class ?? null) as InvoicePaymentFailureClass | null;
+  const recovery = resolveInvoicePaymentRecovery({
+    invoiceStatus: status,
+    failureClass,
+    amountLabel,
+  });
+  const payLabel = demoInvoice
+    ? `Complete demonstration payment · ${amountLabel}`
+    : recovery.ctaLabel ?? `Pay invoice · ${amountLabel}`;
   const grossLabel = formatMoney(invoice.gross_amount_minor, invoice.currency);
   const rateBps = invoice.commission_rate_bps;
   const rateLabel =
@@ -538,7 +645,7 @@ export default function InvoiceDetailScreen() {
           <Banner
             variant="info"
             title="APP REVIEW DEMO — NOT A REAL INVOICE"
-            body="Checkout and payment are disabled on demonstration accounts."
+            body="This is a demonstration invoice. Completing payment records no card and no charge."
           />
         ) : null}
         {isSandboxInvoice && !demoInvoice ? (
@@ -563,6 +670,26 @@ export default function InvoiceDetailScreen() {
             onSecondaryAction={
               pollTimedOut ? () => router.replace(listHref) : undefined
             }
+          />
+        ) : null}
+        {!showPendingBanner &&
+        payable &&
+        (recovery.action === 'retry' ||
+          recovery.action === 'complete_authentication' ||
+          recovery.action === 'update_card') ? (
+          <Banner
+            variant={recovery.action === 'complete_authentication' ? 'warning' : 'danger'}
+            title={recovery.title}
+            body={recovery.body}
+          />
+        ) : null}
+        {!showPendingBanner && recovery.action === 'processing' ? (
+          <Banner
+            variant="warning"
+            title={recovery.title}
+            body={recovery.body}
+            actionLabel="Refresh status"
+            onAction={() => void refresh()}
           />
         ) : null}
 
@@ -706,6 +833,93 @@ export default function InvoiceDetailScreen() {
           </View>
         ) : null}
 
+        <View style={styles.section}>
+            <Text style={styles.sectionLabel}>{t('invoices.documents')}</Text>
+            <ListGroup>
+              <View style={styles.groupPad}>
+                <KeyValueRow
+                  label={t('invoices.billingEmail')}
+                  value={documents?.billingEmail || user?.email || '—'}
+                />
+              </View>
+              <ListGroupSeparator />
+              <View style={styles.groupPad}>
+                <Text style={styles.noteText}>{t('invoices.billingEmailHint')}</Text>
+              </View>
+              {documents?.invoiceDelivery ? (
+                <>
+                  <ListGroupSeparator />
+                  <View style={styles.groupPad}>
+                    <KeyValueRow
+                      label={t('invoices.viewInvoicePdf')}
+                      value={
+                        documents.invoiceDelivery === 'sent'
+                          ? t('invoices.deliverySent')
+                          : documents.invoiceDelivery === 'failed' ||
+                              documents.invoiceDelivery === 'ambiguous'
+                            ? t('invoices.deliveryFailed')
+                            : t('invoices.deliveryPending')
+                      }
+                    />
+                  </View>
+                </>
+              ) : null}
+            </ListGroup>
+            {documents?.unavailable ? (
+              <Text style={styles.noteText}>{t('invoices.documentsUnavailable')}</Text>
+            ) : (
+              <View style={{ gap: spacing.sm }}>
+                <PremiumActionButton
+                  label={t('invoices.viewInvoicePdf')}
+                  loading={documentBusy}
+                  onPress={() => void openDocument('invoice', 'view')}
+                  icon="document-text-outline"
+                />
+                <PremiumActionButton
+                  label={t('invoices.shareDocument')}
+                  loading={documentBusy}
+                  onPress={() => void openDocument('invoice', 'share')}
+                  icon="share-outline"
+                />
+                <PremiumActionButton
+                  label={t('invoices.printDocument')}
+                  loading={documentBusy}
+                  onPress={() => void openDocument('invoice', 'print')}
+                  icon="print-outline"
+                />
+                <Text style={styles.noteText}>{t('invoices.printHint')}</Text>
+                {status === 'paid' ? (
+                  <>
+                    <PremiumActionButton
+                      label={t('invoices.viewReceiptPdf')}
+                      loading={documentBusy}
+                      onPress={() => void openDocument('receipt', 'view')}
+                      icon="receipt-outline"
+                    />
+                    <PremiumActionButton
+                      label={t('invoices.shareDocument')}
+                      loading={documentBusy}
+                      onPress={() => void openDocument('receipt', 'share')}
+                      icon="share-outline"
+                    />
+                    <PremiumActionButton
+                      label={t('invoices.printDocument')}
+                      loading={documentBusy}
+                      onPress={() => void openDocument('receipt', 'print')}
+                      icon="print-outline"
+                    />
+                  </>
+                ) : null}
+              </View>
+            )}
+            {documentError ? <Text style={styles.error}>{documentError}</Text> : null}
+            {demoInvoice ? (
+              <Text style={styles.noteText}>
+                Demonstration PDF only. This file is not a real invoice or receipt.
+              </Text>
+            ) : null}
+          </View>
+
         <Pressable
           style={styles.helpRow}
           onPress={() =>
@@ -725,14 +939,18 @@ export default function InvoiceDetailScreen() {
         {payError && !payable ? <Text style={styles.error}>{payError}</Text> : null}
       </ScrollView>
 
-      {payable ? (
+      {payable && recovery.action !== 'processing' ? (
         <StickyActionBar clearTabBar>
           {payError ? <Text style={styles.error}>{payError}</Text> : null}
           <PremiumActionButton
             label={payLabel}
             loading={paying}
             onPress={() => void onPay()}
-            icon="card-outline"
+            icon={
+              recovery.action === 'complete_authentication'
+                ? 'shield-checkmark-outline'
+                : 'card-outline'
+            }
           />
         </StickyActionBar>
       ) : null}

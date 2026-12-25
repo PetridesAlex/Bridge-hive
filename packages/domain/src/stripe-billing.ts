@@ -134,13 +134,58 @@ export function canStartSandboxPayment(args: {
   return args.isPaymentSandboxTester === true;
 }
 
-/** Client build payment lane: sandbox TestFlight vs live production. */
-export type StripePaymentsMode = 'sandbox' | 'live';
+/**
+ * Client build payment lane:
+ * - sandbox: TestFlight sandbox functions + pk_test_
+ * - staging: Bridge-Hive-Test live-lane functions + pk_test_
+ * - live: production live-lane functions + pk_live_
+ */
+export type StripePaymentsMode = 'sandbox' | 'staging' | 'live';
+
+/** Bridge-Hive-Test project ref (public; not a secret). */
+export const BRIDGE_HIVE_TEST_SUPABASE_REF = 'egtpiprwqgmkogthkmew';
+
+/** Bridge-Hive production project ref (public; not a secret). */
+export const BRIDGE_HIVE_PRODUCTION_SUPABASE_REF = 'hfnymqjrbppculcofaag';
 
 export function parseStripePaymentsMode(
   value: string | null | undefined,
 ): StripePaymentsMode {
-  return value?.trim().toLowerCase() === 'sandbox' ? 'sandbox' : 'live';
+  const normalized = value?.trim().toLowerCase();
+  if (normalized === 'sandbox') return 'sandbox';
+  if (normalized === 'staging') return 'staging';
+  return 'live';
+}
+
+/** True when the Supabase URL host is Bridge-Hive-Test only. */
+export function isBridgeHiveTestSupabaseUrl(
+  url: string | null | undefined,
+): boolean {
+  const trimmed = url?.trim() ?? '';
+  if (!trimmed) return false;
+  let host = '';
+  try {
+    host = new URL(trimmed).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (host.includes(BRIDGE_HIVE_PRODUCTION_SUPABASE_REF)) return false;
+  return host.includes(BRIDGE_HIVE_TEST_SUPABASE_REF);
+}
+
+/**
+ * Staging payments lane: Bridge-Hive-Test URL + Stripe test publishable key only.
+ * Rejects production Supabase and Live publishable keys.
+ */
+export function stagingStripePaymentsConfigured(args: {
+  supabaseUrl: string | null | undefined;
+  publishableKey: string | null | undefined;
+}): boolean {
+  if (!isBridgeHiveTestSupabaseUrl(args.supabaseUrl)) return false;
+  const key = args.publishableKey?.trim() ?? '';
+  if (!key.startsWith('pk_test_')) return false;
+  if (key.startsWith('pk_live_')) return false;
+  return true;
 }
 
 /**

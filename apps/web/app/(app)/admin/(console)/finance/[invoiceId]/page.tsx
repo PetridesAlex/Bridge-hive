@@ -5,6 +5,7 @@ import {
   workerInvoiceStatusLabel,
 } from '@bridge-hive/domain';
 
+import { resendCommissionDocumentAction } from '@/app/actions/admin-invoice-documents';
 import { AdminBackLink } from '@/components/admin/admin-back-link';
 import { EmptyState } from '@/components/empty-state';
 import { requirePlatformAdmin } from '@/lib/admin/auth';
@@ -283,6 +284,38 @@ export default async function AdminFinanceInvoiceDetailPage({
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="rounded-lg border border-bh-border/80 bg-bh-surface p-4">
+        <h3 className="font-semibold text-slate-900">Invoice documents</h3>
+        <p className="mt-2 text-sm text-slate-600">
+          Resend keeps the original invoice and receipt numbers. It does not create a charge.
+          Document tables stay unavailable until the deferred migration is approved and applied.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <form action={resendCommissionDocumentAction}>
+            <input type="hidden" name="invoiceId" value={full.id} />
+            <input type="hidden" name="kind" value="invoice_issued" />
+            <button
+              type="submit"
+              className="rounded-md border border-bh-border px-3 py-2 text-sm font-medium text-slate-800"
+            >
+              Resend invoice email
+            </button>
+          </form>
+          {full.status === 'paid' ? (
+            <form action={resendCommissionDocumentAction}>
+              <input type="hidden" name="invoiceId" value={full.id} />
+              <input type="hidden" name="kind" value="payment_completed" />
+              <button
+                type="submit"
+                className="rounded-md border border-bh-border px-3 py-2 text-sm font-medium text-slate-800"
+              >
+                Resend receipt email
+              </button>
+            </form>
+          ) : null}
+        </div>
       </section>
 
       <p className="text-xs text-slate-500">

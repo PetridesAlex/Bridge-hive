@@ -1,6 +1,11 @@
 import {
+  APP_REVIEW_DEMO_ENDED_SHIFT_ID,
   APP_REVIEW_DEMO_INVOICE_ID,
+  APP_REVIEW_DEMO_PAID_INVOICE_ID,
   APP_REVIEW_DEMO_SHIFT_ID,
+  assignmentsFromDemoCatalog,
+  demoNotificationRoute,
+  invoiceListFromDemoCatalog,
   invoiceListItemFromDemoCatalog,
   isAppReviewDemoInvoiceId,
   isAppReviewDemoShiftId,
@@ -8,6 +13,7 @@ import {
   workerShiftDetailsFromDemoCatalog,
   type AppReviewDemoCatalog,
 } from '../app-review-demo';
+import { buildAppReviewDemoPdf } from '../app-review-demo-pdf';
 
 const sampleCatalog: AppReviewDemoCatalog = {
   banner: {
@@ -78,5 +84,50 @@ describe('app-review-demo helpers', () => {
     expect(invoice.status).toBe('open');
     expect(invoice.commission_amount_minor).toBe(3400);
     expect(invoice.shift_assignments?.shifts?.title).toContain('APP REVIEW DEMO');
+  });
+
+  it('lists unpaid and paid demonstration invoices and isolated work rows', () => {
+    const catalog: AppReviewDemoCatalog = {
+      ...sampleCatalog,
+      ended_shift: {
+        ...sampleCatalog.shift,
+        id: APP_REVIEW_DEMO_ENDED_SHIFT_ID,
+        title: 'Completed sample shift — submit hours',
+        starts_at: '2020-01-15T08:00:00+00:00',
+        ends_at: '2020-01-15T16:00:00+00:00',
+        assignment_status: 'accepted',
+      },
+      paid_invoice: {
+        id: APP_REVIEW_DEMO_PAID_INVOICE_ID,
+        label: 'APP REVIEW DEMO — NOT A REAL INVOICE',
+        status: 'paid',
+        amount_minor: 2700,
+        currency: 'EUR',
+        due_at: '2020-01-22T00:00:00+00:00',
+        paid_at: '2020-01-20T00:00:00+00:00',
+        actions_allowed: false,
+        checkout_allowed: false,
+      },
+    };
+    const invoices = invoiceListFromDemoCatalog(catalog, 'worker-1');
+    expect(invoices.map((row) => row.id)).toEqual([
+      APP_REVIEW_DEMO_INVOICE_ID,
+      APP_REVIEW_DEMO_PAID_INVOICE_ID,
+    ]);
+    expect(invoices[1]?.status).toBe('paid');
+    const assignments = assignmentsFromDemoCatalog(catalog, 'worker-1');
+    expect(assignments).toHaveLength(1);
+    expect(assignments[0]?.shift_id).toBe(APP_REVIEW_DEMO_ENDED_SHIFT_ID);
+    expect(
+      demoNotificationRoute({ invoice_id: APP_REVIEW_DEMO_INVOICE_ID }),
+    ).toBe(`/invoices/${APP_REVIEW_DEMO_INVOICE_ID}`);
+  });
+
+  it('builds labelled demonstration PDFs without live invoice identifiers', () => {
+    const pdf = buildAppReviewDemoPdf('receipt', 'DEMO-INV-001');
+    expect(pdf.startsWith('%PDF-1.4')).toBe(true);
+    expect(pdf).toContain('DEMONSTRATION PAYMENT RECEIPT');
+    expect(pdf).toContain('NOT A REAL INVOICE OR RECEIPT');
+    expect(pdf).toContain('no card and no charge');
   });
 });

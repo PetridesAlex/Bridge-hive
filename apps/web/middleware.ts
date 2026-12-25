@@ -68,7 +68,14 @@ export async function middleware(request: NextRequest) {
     supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow');
   }
 
-  if (pathname.startsWith('/api/internal/worker-push')) {
+  // Internal cron/dispatch routes authenticate via shared secrets, not session cookies.
+  if (
+    pathname.startsWith('/api/internal/worker-push') ||
+    pathname.startsWith('/api/internal/worker-commission-due-dates') ||
+    pathname.startsWith('/api/internal/worker-commission-auto-collect') ||
+    pathname.startsWith('/api/internal/worker-invoice-documents') ||
+    pathname.startsWith('/api/worker/commission-documents')
+  ) {
     return supabaseResponse;
   }
 

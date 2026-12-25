@@ -17,13 +17,16 @@ function source(relativePath: string): string {
 }
 
 describe('worker messaging gating', () => {
-  it('hides Messages entry for demo accounts in More and drawer', () => {
+  it('keeps Messages entry visible for demo accounts in More and drawer', () => {
     const profile = source('app/(tabs)/profile/index.tsx');
     const drawer = source('components/navigation/AppMenuDrawer.tsx');
+    const inbox = source('app/messages/index.tsx');
     expect(profile).toContain("router.push('/messages')");
-    expect(profile).toContain('!isAppReviewDemo');
-    expect(drawer).toContain('showMessages: !isAppReviewDemo');
+    expect(profile).not.toContain('{!isAppReviewDemo ? (');
+    expect(drawer).toContain('showMessages: true');
     expect(drawer).toContain("href: '/messages'");
+    expect(inbox).toContain('conversationFromDemoCatalog');
+    expect(inbox).not.toContain("emptyInbox: isAppReviewDemo ? t('messages.demoBlocked')");
   });
 
   it('keeps Message organization CTA on approved assignments only', () => {

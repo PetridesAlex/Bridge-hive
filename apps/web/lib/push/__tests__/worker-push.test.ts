@@ -20,8 +20,10 @@ import {
   type ClaimedPushDelivery,
 } from '../expo-api';
 import {
+  isWorkerCommissionAutoCollectCronEnabled,
   isWorkerCommissionDueDatesCronEnabled,
   isWorkerPushDispatchEnabled,
+  workerCommissionAutoCollectCronRefusalReason,
   workerCommissionDueDatesCronRefusalReason,
 } from '../env';
 
@@ -208,12 +210,18 @@ describe('invoice_due_soon push payload', () => {
 describe('preview isolation', () => {
   const original = process.env.VERCEL_ENV;
   const originalCron = process.env.WORKER_COMMISSION_DUE_DATES_CRON;
+  const originalAutoCollect = process.env.WORKER_COMMISSION_AUTO_COLLECT_CRON;
   afterEach(() => {
     if (original === undefined) delete process.env.VERCEL_ENV;
     else process.env.VERCEL_ENV = original;
     delete process.env.WORKER_PUSH_DISABLE;
     if (originalCron === undefined) delete process.env.WORKER_COMMISSION_DUE_DATES_CRON;
     else process.env.WORKER_COMMISSION_DUE_DATES_CRON = originalCron;
+    if (originalAutoCollect === undefined) {
+      delete process.env.WORKER_COMMISSION_AUTO_COLLECT_CRON;
+    } else {
+      process.env.WORKER_COMMISSION_AUTO_COLLECT_CRON = originalAutoCollect;
+    }
   });
 
   it('disables Expo dispatch on Vercel Preview', () => {
@@ -245,6 +253,27 @@ describe('preview isolation', () => {
     process.env.WORKER_COMMISSION_DUE_DATES_CRON = '1';
     expect(isWorkerCommissionDueDatesCronEnabled()).toBe(true);
     expect(workerCommissionDueDatesCronRefusalReason()).toBeNull();
+  });
+
+  it('never enables commission auto-collect cron on Vercel Preview', () => {
+    process.env.VERCEL_ENV = 'preview';
+    process.env.WORKER_COMMISSION_AUTO_COLLECT_CRON = '1';
+    expect(isWorkerCommissionAutoCollectCronEnabled()).toBe(false);
+    expect(workerCommissionAutoCollectCronRefusalReason()).toBe(
+      'preview_isolation',
+    );
+  });
+
+  it('requires explicit flag outside Preview for commission auto-collect cron', () => {
+    process.env.VERCEL_ENV = 'production';
+    delete process.env.WORKER_COMMISSION_AUTO_COLLECT_CRON;
+    expect(isWorkerCommissionAutoCollectCronEnabled()).toBe(false);
+    expect(workerCommissionAutoCollectCronRefusalReason()).toBe(
+      'WORKER_COMMISSION_AUTO_COLLECT_CRON not enabled',
+    );
+    process.env.WORKER_COMMISSION_AUTO_COLLECT_CRON = '1';
+    expect(isWorkerCommissionAutoCollectCronEnabled()).toBe(true);
+    expect(workerCommissionAutoCollectCronRefusalReason()).toBeNull();
   });
 });
 

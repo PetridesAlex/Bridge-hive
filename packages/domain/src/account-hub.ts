@@ -193,7 +193,7 @@ export function sandboxPaymentEligibilityIndependentOfLiveStanding(): boolean {
  * never an unqualified "Good standing" that implies production debt is cleared.
  */
 export function presentWorkerBillingStanding(input: {
-  paymentsMode: 'sandbox' | 'live';
+  paymentsMode: 'sandbox' | 'staging' | 'live';
   standing: string | null | undefined;
   readFailed?: boolean;
   loading?: boolean;

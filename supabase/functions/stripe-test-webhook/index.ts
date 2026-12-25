@@ -6,6 +6,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import Stripe from 'https://esm.sh/stripe@17.5.0?target=deno';
 import { resolveSandboxPaymentSecrets } from '../_shared/stripe-mode.ts';
+import { failureProviderDataFromPaymentIntent } from '../_shared/payment-failure.ts';
 
 function paymentIntentIdFrom(
   value: string | Stripe.PaymentIntent | null | undefined,
@@ -212,6 +213,7 @@ Deno.serve(async (req) => {
       currency: pi.currency ? pi.currency.toUpperCase() : null,
       paymentIntentId: pi.id,
       checkoutSessionId: null,
+      providerData: failureProviderDataFromPaymentIntent(pi),
     });
   }
 

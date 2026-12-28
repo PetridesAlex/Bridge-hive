@@ -1,6 +1,6 @@
 # Commission auto-collect — production release manifest
 
-**Status:** production schema reconciled read-only on 21 Dec 2026. Readiness rechecked read-only on 24 Dec 2026. Owner approved Live non-registration on 24 Dec 2026 and source accounting configuration is prepared. Remaining deployment is not approved for execution.  
+**Status:** production schema reconciled read-only on 21 Dec 2026. Readiness rechecked read-only on 24 Dec 2026 and again on 28 Dec 2026. Owner approved Live non-registration on 24 Dec 2026 and source accounting configuration is prepared. Hosted webhook fingerprint matched on 28 Dec 2026. Live `STRIPE_SECRET_KEY` remains Unverified. Remaining deployment is not approved for execution.  
 **Do not reapply SQL, repair migration history, merge, charge Live, enable cron, build, submit, or OTA from this document alone.**
 
 Both collection gates must stay **OFF**:
@@ -21,13 +21,15 @@ Document-email dispatch must also stay **OFF**:
 - Test accounting verification SHA: `80f259ee2e4451460079fe0e6186c93d6c77142a`
 - Owner-approval source SHA: `a6b19c840d0d74e41e2bc2dd81915a66a6c365e5`
 - Documentation SHA: `5d291d76e5d687fb64c07dbfb6c96fc79ac11e6f`
-- Pushed branch SHA: `f6ca4189498ac03f7a6281145fcd7f05b568fe3c`
+- Pushed branch SHA: `8c697b9400a12cab701adc65e0f783ac4487faa4`
 - PR: `#69` remains unmerged
+- PR head and local candidate SHA: `8c697b9400a12cab701adc65e0f783ac4487faa4`
+- Current production web deployment SHA: `a261263950dd13490565b98dfabfcd5b16636cdd` on `main`
 - Saved design SHA: `77249109bb2675abbe98a7c07d12225b9887a83f`
 - Saved SQL: `supabase/deferred_migrations/20261217120000_commission_auto_collect.sql`
 - SHA-256: `e56e797b12d35593d1522934ace88ce5537cdcf24686fc62af639b861a518d64`
 
-Deferred checksums confirmed unchanged on 24 Dec 2026:
+Deferred checksums confirmed unchanged on 28 Dec 2026:
 
 | File | SHA-256 |
 | --- | --- |
@@ -62,6 +64,8 @@ Production invoices currently counted: 1 row with `collection_policy` null. The 
 
 24 Dec 2026 read-only recheck: production collection flag remains `enabled: false`, auto-collect jobs `0`, authorization rows `0`, and the single production invoice remains `WCI-2026-000002` / `open`. Numbering and document tables remain absent on production.
 
+28 Dec 2026 read-only recheck: collection flag remains `{enabled: false, policy: charge_on_issue}`, auto-collect jobs `0`, active jobs `0`, authorization rows `0`, invoice count `1`. Invoice `WCI-2026-000002` remains `open`, `collection_policy` null, and still has no stored Stripe customer, Checkout Session or PaymentIntent id. Numbering series/config, document snapshots/receipts/deliveries, and accounting config remain absent. `worker_invoice_payment_attempts` remains present. `next_worker_invoice_number()` still exists and the invoice sequence `last_value` is `2`. Apply RPC remains the 8-argument signature without `p_livemode`. Migration-history still has no deferred commission rows.
+
 Do **not** apply this SQL again.
 
 ## 042 remains excluded
@@ -87,12 +91,14 @@ Production function inventory at reconciliation:
 - Absent: `create-worker-payment-setup-sheet`, `confirm-worker-payment-authorization`, `collect-worker-invoice-commission`
 - Present and needing this branch’s source: `create-worker-invoice-payment-sheet` v4, `stripe-webhook` v2
 - 24 Dec 2026 function list reconfirmed the same absences and versions. No function was deployed.
+- 28 Dec 2026 function list: `stripe-webhook` v2 ACTIVE, `create-worker-invoice-payment-sheet` v4 ACTIVE. Setup, confirm and collect functions remain absent. No function was deployed.
 
 Production secret names:
 
 - Present: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
 - Absent: `WORKER_COMMISSION_COLLECT_SECRET`, `STRIPE_MODE`
-- Secret values were not read, printed, rotated, or compared.
+- Secret values were not printed, rotated or overwritten.
+- 28 Dec 2026 hosted fingerprints: `STRIPE_WEBHOOK_SECRET` **Match**; `STRIPE_SECRET_KEY` **Unverified**. See `commission-stripe-secret-verification.md`.
 
 24 Dec 2026 signed-in Live Stripe Dashboard, account `acct_1UFsViKQjGM6fB3K` / Bridge-Hive App:
 
@@ -101,7 +107,7 @@ Production secret names:
 - EUR Bank of Cyprus payout account is linked. Manual payouts are selected. Balance €0.00. No payouts displayed.
 - Live API keys exist. A limited restricted key named for Supabase production was last used 17 Dec 2026. The stored Edge secret value and its current prefix were not read.
 - Live Dashboard shows one Incomplete €31.88 PaymentIntent for production invoice `WCI-2026-000002`, created 15 Dec 2026, with live-lane metadata. Confirm attempts returned 400. No successful Live charge was created during this inspection. The production invoice row still has no stored Stripe customer, Checkout Session, or PaymentIntent id.
-- Production webhook destination `Supabase production` is Active at `https://hfnymqjrbppculcofaag.supabase.co/functions/v1/stripe-webhook` and listens to the 7 required events. Signing secret is present and was not revealed or rolled. No event deliveries were found, so the signing-secret match to `STRIPE_WEBHOOK_SECRET` remains unconfirmed.
+- Production webhook destination `Supabase production` is Active at `https://hfnymqjrbppculcofaag.supabase.co/functions/v1/stripe-webhook` and listens to the 7 required events. 28 Dec 2026 recheck: destination remains Active, no event deliveries were found, and the current signing-secret fingerprint **Matched** hosted `STRIPE_WEBHOOK_SECRET`. The signing secret was not rolled or overwritten.
 - Dashboard session cannot call the Account API, so `charges_enabled` / `payouts_enabled` boolean fields were not retrieved as JSON. Account-status evidence above is the authenticated read-only substitute.
 
 Production Vercel, 24 Dec 2026:
@@ -112,6 +118,15 @@ Production Vercel, 24 Dec 2026:
 - Absent: `STRIPE_SECRET_KEY`, `STRIPE_MODE`, `WORKER_COMMISSION_COLLECT_SECRET`, `WORKER_COMMISSION_AUTO_COLLECT_CRON`, `WORKER_INVOICE_DOCUMENT_EMAIL_CRON`
 - `vercel.json` still registers only worker-push crons
 - Secret values were not printed. Vercel CLI remained logged out; dashboard inspection was used.
+
+28 Dec 2026 production Vercel recheck:
+
+- Current production deployment is `a261263` on `main`, aliased to `https://bridgehive.app`
+- Candidate `8c697b9` remains a Preview deployment for PR `#69`
+- Production env names remain the same set listed above
+- Absent: `STRIPE_SECRET_KEY`, `STRIPE_MODE`, `WORKER_COMMISSION_COLLECT_SECRET`, `WORKER_COMMISSION_AUTO_COLLECT_CRON`, `WORKER_INVOICE_DOCUMENT_EMAIL_CRON`
+- `vercel.json` still registers only worker-push crons
+- Collection, hosted cron and email dispatch remain off
 
 Owner-approved Live source accounting is `non_registered_approved`, with no VAT number, rate, or effective date. TIN `60418646N` is not a VAT number. This approval is not independently verified tax eligibility. Production database accounting configuration remains unapplied. Production document/email issuance stays blocked. Empty VAT fields do not select non-registration. See `commission-owner-accounting-approval.md`, `commission-issuer-tax-document-review.md` and `commission-non-registered-accounting.md`.
 
@@ -142,8 +157,8 @@ Still required later, and not done in this task:
 
 Private Stripe verification, without printing values:
 
-- Production `STRIPE_SECRET_KEY` is the intended Live key: **Unverified**. Method: hosted Edge secret names are present; stored values cannot be read back. See `commission-stripe-secret-verification.md`.
-- Production `STRIPE_WEBHOOK_SECRET` matches the Live webhook destination secret: **Unverified**. Same limitation.
+- Production `STRIPE_SECRET_KEY` is the intended Live key: **Unverified**. Method: hosted SHA-256 fingerprint is present; the intended Live key value was not available for a private compare or non-mutating Stripe API read. See `commission-stripe-secret-verification.md`.
+- Production `STRIPE_WEBHOOK_SECRET` matches the Live webhook destination secret: **Match**. Method: private SHA-256 of the current Live destination signing secret compared with the hosted production fingerprint.
 
 ## Exact production approval payload
 
@@ -180,7 +195,7 @@ vat_effective_date = null
 
 Required later functions / web release and server configuration:
 
-- Set missing server-only `WORKER_COMMISSION_COLLECT_SECRET`. Confirm Live `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` without printing values.
+- Set missing server-only `WORKER_COMMISSION_COLLECT_SECRET`. Confirm Live `STRIPE_SECRET_KEY` without printing values. `STRIPE_WEBHOOK_SECRET` fingerprint matched on 28 Dec 2026.
 - Deploy `create-worker-payment-setup-sheet` and `confirm-worker-payment-authorization` with JWT verification on.
 - Deploy `collect-worker-invoice-commission` with JWT verification off, still requiring service-role or collect-secret bearer.
 - Redeploy `create-worker-invoice-payment-sheet` and `stripe-webhook` from the approved candidate.
@@ -191,9 +206,11 @@ Required later functions / web release and server configuration:
 Existing incomplete Live payment reconciliation boundary:
 
 - Production invoice `WCI-2026-000002` remains `open`.
-- Live Dashboard previously showed one Incomplete €31.88 PaymentIntent for that invoice, created 15 Dec 2026. Confirm attempts returned 400. No successful Live charge was created during inspection.
-- The production invoice row still had no stored Stripe customer, Checkout Session, or PaymentIntent id.
-- Do not reconcile, retry, or complete that Live payment as part of this source save.
+- 28 Dec 2026 Live Dashboard still shows one Incomplete €31.88 PaymentIntent for that invoice, created 15 Dec 2026, payment method missing. Confirm attempts on 15 Dec 2026 returned 400. No successful Live charge was created during inspection.
+- The production invoice row still has no stored Stripe customer, Checkout Session, or PaymentIntent id.
+- Collection Off does not prevent a later manual Live PaymentSheet attempt. `create-worker-invoice-payment-sheet` can search Stripe by invoice metadata and reuse or cancel a reusable Live PaymentIntent.
+- Before another manual Live attempt, separately approve one of: leave this incomplete PaymentIntent untouched and do not start another Live payment; or cancel/exclude that incomplete PaymentIntent so a later attempt cannot confirm or duplicate it. Do not complete it in this step.
+- Do not reconcile, retry, cancel or complete that Live payment as part of this source save.
 
 Collection, hosted cron and email dispatch remain off.
 
@@ -201,7 +218,7 @@ Order:
 
 1. Keep the production collection flag false. Do not set `WORKER_COMMISSION_AUTO_COLLECT_CRON=1`. Keep `WORKER_INVOICE_DOCUMENT_EMAIL_CRON` unset.
 2. Apply numbering SQL, then documents SQL, then accounting SQL. Then apply the exact production accounting-config update above.
-3. Privately confirm Live `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` without printing values. Set the missing server-only secret `WORKER_COMMISSION_COLLECT_SECRET`.
+3. Privately confirm Live `STRIPE_SECRET_KEY` without printing values. `STRIPE_WEBHOOK_SECRET` fingerprint already matched on 28 Dec 2026; reconfirm only if that secret is later changed. Set the missing server-only secret `WORKER_COMMISSION_COLLECT_SECRET`.
 4. Deploy `create-worker-payment-setup-sheet` and `confirm-worker-payment-authorization` with JWT verification on.
 5. Deploy `collect-worker-invoice-commission` with JWT verification off, still requiring service-role or collect-secret bearer.
 6. Redeploy `create-worker-invoice-payment-sheet` and `stripe-webhook` from this branch.
@@ -237,3 +254,22 @@ Never place these in the mobile bundle or EAS public env:
 4. Existing invoices, authorizations, and webhook settlement stay in place.
 5. Do not drop payment history tables as a rollback.
 6. Do not reapply the migration as a rollback.
+
+## Backup / restore for the later SQL release
+
+28 Dec 2026: production PITR is disabled. Eight completed physical backups are available, latest `2026-12-28T01:05:15.881Z`. Dashboard restore of a selected physical backup remains the recovery path for the later SQL release. No backup was restored in this step.
+
+## Exact later production approval
+
+This payload remains prepared only. It is not approved for execution by this document.
+
+1. Numbering SQL, checksum `08dcabf578d32fae66161dd9cb2d1f23f1a0ee36250d3060fb99a2e2b48b1704`
+2. Documents SQL, checksum `edebd7fd787a3aab5f6c58fc39ac604cfbd03f965bbdb769c19f41f9a4ebbc2c`
+3. Accounting SQL **after documents**, checksum `d8e8930f816e01c4c6b37724f2a933c1e7d0d536765979dfb9b1cb6b627ad742`
+4. Production accounting config: `status = 'non_registered_approved'`, `vat_number` null, `vat_rate_bps` null, `vat_effective_date` null
+5. Required server secrets: confirm Live `STRIPE_SECRET_KEY` privately; `STRIPE_WEBHOOK_SECRET` already fingerprint-matched; set `WORKER_COMMISSION_COLLECT_SECRET`
+6. Functions/web release from candidate `8c697b9400a12cab701adc65e0f783ac4487faa4`, collection/cron/email still off
+7. Verification: flag false, cron unset, email off, webhook destination unchanged, no Live charge
+8. Rollback: flag false, cron unset, leave `vercel.json` without auto-collect, do not drop payment tables, do not reapply auto-collect SQL
+
+Exclude auto-collect SQL reapplication, `042`, and the Test targeted claim. Keep PR `#69` unmerged. Keep collection, hosted cron and email dispatch **OFF**.

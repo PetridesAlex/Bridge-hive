@@ -4,9 +4,18 @@ import path from 'node:path';
 import {
   APPROVED_TEST_DOCUMENT_MAILBOX,
   applyRecipientOverride,
+  commissionAccountingConfigFromRow,
   parseDispatchInvoiceId,
+  productionDocumentDispatchAccountingPreflight,
   resolveDocumentDispatchScope,
 } from '@/lib/documents/targeted-dispatch';
+
+const APPROVED_NON_REGISTERED = {
+  status: 'non_registered_approved' as const,
+  vatNumber: null,
+  vatRateBps: null,
+  vatEffectiveDate: null,
+};
 
 const repoRoot = path.join(__dirname, '../../../../');
 const TEST_URL = 'https://egtpiprwqgmkogthkmew.supabase.co';
@@ -87,11 +96,92 @@ describe('targeted commission document dispatch', () => {
     });
   });
 
-  it('keeps production dispatch blocked', () => {
+  it('lets approved production non-registration pass the accounting preflight', () => {
+    expect(
+      productionDocumentDispatchAccountingPreflight({
+        databaseConfig: APPROVED_NON_REGISTERED,
+      }),
+    ).toEqual({ ok: true });
     expect(
       resolveDocumentDispatchScope({
         supabaseUrl: PROD_URL,
         invoiceId: INVOICE_ID,
+        accountingConfig: APPROVED_NON_REGISTERED,
+      }),
+    ).toEqual({
+      ok: true,
+      mode: 'targeted',
+      invoiceId: INVOICE_ID,
+      recipientOverride: null,
+    });
+  });
+
+  it('keeps unconfigured, pending, empty-VAT-only and incomplete registered treatment blocked', () => {
+    expect(
+      resolveDocumentDispatchScope({
+        supabaseUrl: PROD_URL,
+        invoiceId: INVOICE_ID,
+      }),
+    ).toEqual({
+      ok: false,
+      status: 403,
+      error: 'production_issuance_blocked_pending_accounting_configuration',
+    });
+    expect(
+      resolveDocumentDispatchScope({
+        supabaseUrl: PROD_URL,
+        invoiceId: INVOICE_ID,
+        accountingConfig: {
+          status: 'unconfigured',
+          vatNumber: null,
+          vatRateBps: null,
+          vatEffectiveDate: null,
+        },
+      }),
+    ).toEqual({
+      ok: false,
+      status: 403,
+      error: 'production_issuance_blocked_pending_accounting_configuration',
+    });
+    expect(
+      resolveDocumentDispatchScope({
+        supabaseUrl: PROD_URL,
+        invoiceId: INVOICE_ID,
+        accountingConfig: {
+          status: 'registration_pending',
+          vatNumber: null,
+          vatRateBps: null,
+          vatEffectiveDate: null,
+        },
+      }),
+    ).toEqual({
+      ok: false,
+      status: 403,
+      error: 'production_issuance_blocked_pending_accounting_configuration',
+    });
+    expect(
+      commissionAccountingConfigFromRow({
+        status: 'unconfigured',
+        vat_number: null,
+        vat_rate_bps: null,
+        vat_effective_date: null,
+      }),
+    ).toEqual({
+      status: 'unconfigured',
+      vatNumber: null,
+      vatRateBps: null,
+      vatEffectiveDate: null,
+    });
+    expect(
+      resolveDocumentDispatchScope({
+        supabaseUrl: PROD_URL,
+        invoiceId: INVOICE_ID,
+        accountingConfig: {
+          status: 'registered_approved',
+          vatNumber: null,
+          vatRateBps: null,
+          vatEffectiveDate: null,
+        },
       }),
     ).toEqual({
       ok: false,
@@ -108,8 +198,10 @@ describe('targeted commission document dispatch', () => {
       'utf8',
     );
     expect(route).toContain('resolveDocumentDispatchScope');
+    expect(route).toContain('commission_accounting_config');
     expect(route).toContain("eq('invoice_id', invoiceId)");
     expect(route).toContain("scope.mode === 'targeted'");
     expect(route).toContain('claimTargetedDeliveries');
+    expect(route).toContain('documentEmailDispatchRefusalReason');
   });
 });

@@ -9,6 +9,8 @@ import {
 import { parseDocumentTaxLines } from '@/lib/documents/commission-documents';
 import {
   applyRecipientOverride,
+  commissionAccountingConfigFromRow,
+  isBridgeHiveProductionSupabaseUrl,
   parseDispatchInvoiceId,
   resolveDocumentDispatchScope,
 } from '@/lib/documents/targeted-dispatch';
@@ -109,11 +111,22 @@ export async function POST(request: Request) {
   const invoiceId =
     parseDispatchInvoiceId(body.invoiceId) ??
     parseDispatchInvoiceId(url.searchParams.get('invoiceId'));
+  const admin = createServiceRoleClient() as unknown as AdminClient;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+  let accountingConfig = null;
+  if (isBridgeHiveProductionSupabaseUrl(supabaseUrl)) {
+    const { data: accountingRow } = await admin
+      .from('commission_accounting_config')
+      .select('status, vat_number, vat_rate_bps, vat_effective_date')
+      .maybeSingle();
+    accountingConfig = commissionAccountingConfigFromRow(accountingRow);
+  }
   const scope = resolveDocumentDispatchScope({
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+    supabaseUrl,
     invoiceId,
     overrideTo: process.env.WORKER_INVOICE_DOCUMENT_EMAIL_OVERRIDE_TO,
     targetInvoiceId: process.env.WORKER_INVOICE_DOCUMENT_EMAIL_TARGET_INVOICE_ID,
+    accountingConfig,
   });
   if (!scope.ok) {
     return NextResponse.json(
@@ -122,7 +135,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const admin = createServiceRoleClient() as unknown as AdminClient;
   const claimed =
     scope.mode === 'targeted'
       ? await claimTargetedDeliveries(admin, scope.invoiceId)

@@ -13,7 +13,7 @@ export function AppReviewDemoBanner() {
     >
       <Text style={styles.title}>App Review demonstration account</Text>
       <Text style={styles.body}>
-        This account contains safe sample data and cannot access live work or payments.
+        Isolated sample data. Live shifts, real conversations, and live payments stay blocked.
       </Text>
     </View>
   );

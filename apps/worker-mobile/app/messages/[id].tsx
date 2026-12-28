@@ -45,6 +45,14 @@ import {
   sendConversationMessage,
   setMessageReaction,
 } from '@/lib/messaging';
+import {
+  APP_REVIEW_DEMO_CONVERSATION_ID,
+  isAppReviewDemoConversationId,
+  listAppReviewDemoMessages,
+  markAppReviewDemoConversationRead,
+  messagesFromDemoPayload,
+  sendAppReviewDemoMessage,
+} from '@/lib/app-review-demo';
 import { navigateBack } from '@/lib/navigation';
 import { createSecureClientMessageId } from '@/lib/secure-uuid';
 import { supabase } from '@/lib/supabase';
@@ -136,7 +144,26 @@ export default function MessageThreadScreen() {
   );
 
   const load = useCallback(async () => {
-    if (!conversationId || isAppReviewDemo || !session) {
+    if (!conversationId || !session) {
+      setLoading(false);
+      return;
+    }
+    if (isAppReviewDemo) {
+      if (!isAppReviewDemoConversationId(conversationId)) {
+        setError(t('messages.loadError'));
+        setMessages([]);
+        setLoading(false);
+        return;
+      }
+      const thread = await listAppReviewDemoMessages();
+      if (thread.error) setError(t('messages.loadError'));
+      else {
+        setError(null);
+        applyPage(messagesFromDemoPayload(thread.data, APP_REVIEW_DEMO_CONVERSATION_ID));
+        setTitle('Demo Care Facility (sample)');
+        await markAppReviewDemoConversationRead();
+      }
+      loadedOnceRef.current = true;
       setLoading(false);
       return;
     }
@@ -219,7 +246,8 @@ export default function MessageThreadScreen() {
   // Mirror org workspace visibility catch-up so an open thread refetches quietly.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    if (!isMessagingUuid(conversationId) || isAppReviewDemo || !session) return;
+    if (!session) return;
+    if (!isAppReviewDemo && !isMessagingUuid(conversationId)) return;
     const quietCatchUp = () => {
       if (document.visibilityState !== 'visible') return;
       void load();
@@ -308,7 +336,15 @@ export default function MessageThreadScreen() {
   const send = async (clientMessageId: string, body: string, draftAtSend: string) => {
     setSending(true);
     try {
-      const result = await sendConversationMessage(conversationId, body, clientMessageId);
+      const result = isAppReviewDemo
+        ? await sendAppReviewDemoMessage(body).then(async (sent) => {
+            if (sent.error || !sent.data) return { data: null, error: sent.error };
+            const thread = await listAppReviewDemoMessages();
+            const rows = messagesFromDemoPayload(thread.data, APP_REVIEW_DEMO_CONVERSATION_ID);
+            const saved = rows.find((row) => row.id === sent.data?.id) ?? rows[rows.length - 1];
+            return { data: saved ?? null, error: thread.error };
+          })
+        : await sendConversationMessage(conversationId, body, clientMessageId);
       if (result.error || !result.data) {
         setMessages((prev) => applyFailedSend(prev, clientMessageId));
         setSendError(t('messages.sendFailed'));
@@ -545,23 +581,23 @@ export default function MessageThreadScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'left', 'right']}>
       <ThreadView
-        title={isAppReviewDemo ? t('messages.demoBlocked') : title || t('messages.organization')}
+        title={title || t('messages.organization')}
         locale={language}
-        messages={isAppReviewDemo ? [] : messages}
+        messages={messages}
         currentUserId={user?.id}
         draft={draft}
         onDraft={setDraft}
         onSend={() => void onSend()}
         onRetryMessage={(message) => void onRetryMessage(message)}
         sending={sending}
-        loading={isAppReviewDemo ? false : loading}
-        error={isAppReviewDemo ? null : error}
-        sendError={isAppReviewDemo ? null : sendError}
+        loading={loading}
+        error={error}
+        sendError={sendError}
         onRetryLoad={() => {
           setLoading(messages.length === 0);
           void load();
         }}
-        hasOlder={isAppReviewDemo ? false : hasOlder}
+        hasOlder={hasOlder}
         loadingOlder={loadingOlder}
         onLoadOlder={() => void loadOlder()}
         onBack={() => navigateBack('/messages')}
@@ -580,11 +616,9 @@ export default function MessageThreadScreen() {
           privacy: t('messages.privacy'),
           loading: t('messages.loading'),
           loadEarlier: t('messages.loadEarlier'),
-          startConversation: isAppReviewDemo
-            ? t('messages.demoBlocked')
-            : t('messages.startConversation'),
+          startConversation: t('messages.startConversation'),
           startConversationBody: isAppReviewDemo
-            ? t('messages.demoBlockedBody')
+            ? t('messages.demoSampleBody')
             : t('messages.startConversationBody'),
           composerPlaceholder: t('messages.composerPlaceholder'),
           sendMessage: t('messages.sendMessage'),

@@ -84,6 +84,13 @@ export function claimErrorMessage(
   }
 
   if (
+    reason === 'payment_method_required' ||
+    upper.includes('PAYMENT_METHOD_REQUIRED')
+  ) {
+    return 'Save a card and authorize automatic commission collection before accepting new shifts.';
+  }
+
+  if (
     reason.startsWith('missing_credential') ||
     upper.includes('MISSING_CREDENTIAL') ||
     upper.includes('EXPIRED')

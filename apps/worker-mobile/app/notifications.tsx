@@ -30,6 +30,11 @@ import { useBillingRestriction } from '@/hooks/useBillingRestriction';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useTranslation } from '@/i18n/locale-provider';
 import {
+  demoNotificationRoute,
+  fetchAppReviewDemoCatalog,
+  notificationsFromDemoCatalog,
+} from '@/lib/app-review-demo';
+import {
   getMyNotifications,
   markNotificationRead,
   type Notification,
@@ -148,6 +153,18 @@ export default function NotificationsScreen() {
     if (!user?.id) return;
     setLoading(true);
     setError(undefined);
+    if (isAppReviewDemo) {
+      const catalog = await fetchAppReviewDemoCatalog();
+      void refreshInvoices();
+      if (catalog.error || !catalog.data) {
+        setError(catalog.error ?? 'Could not load demonstration notifications.');
+        setItems([]);
+      } else {
+        setItems(notificationsFromDemoCatalog(catalog.data, user.id));
+      }
+      setLoading(false);
+      return;
+    }
     const result = await getMyNotifications(user.id);
     void refreshInvoices();
     void refreshRestriction();
@@ -160,15 +177,17 @@ export default function NotificationsScreen() {
       setAvailability(await loadShiftAvailability(shiftIds));
     }
     setLoading(false);
-  }, [refreshInvoices, refreshRestriction, user?.id]);
+  }, [isAppReviewDemo, refreshInvoices, refreshRestriction, user?.id]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
   const onOpen = async (item: Notification) => {
-    const route = appRouteFromPushData(item.data);
-    if (!item.read_at) {
+    const route = isAppReviewDemo
+      ? demoNotificationRoute(item.data)
+      : appRouteFromPushData(item.data);
+    if (!item.read_at && !isAppReviewDemo) {
       await markNotificationRead(item.id);
       void refresh();
     }

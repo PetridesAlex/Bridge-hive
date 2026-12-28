@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useMemo } from 'react';
+import * as Updates from 'expo-updates';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -11,6 +13,11 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { colors, shadows, spacing, typography } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslation } from '@/i18n/locale-provider';
+import {
+  collectionEnabledFromSetting,
+  resolveAppInformation,
+} from '@/lib/app-information';
+import { supabase } from '@/lib/supabase';
 
 type SpecRow = {
   key: string;
@@ -78,19 +85,48 @@ function SpecCard({
 export default function AppInformationScreen() {
   const { t } = useTranslation();
   const reduced = useReducedMotion();
+  const [collectionEnabled, setCollectionEnabled] = useState<boolean | null>(
+    null,
+  );
 
-  const version =
-    Constants.expoConfig?.version ?? Constants.nativeAppVersion ?? '1.0.0';
-  const build =
-    Constants.expoConfig?.ios?.buildNumber ??
-    Constants.expoConfig?.android?.versionCode?.toString() ??
-    Constants.nativeBuildVersion ??
-    null;
-  const channel =
-    (Constants.expoConfig?.extra as { eas?: { channel?: string } } | undefined)
-      ?.eas?.channel ??
-    Constants.executionEnvironment ??
-    null;
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value_json')
+        .eq('key', 'commission_auto_collect_enabled')
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        setCollectionEnabled(null);
+        return;
+      }
+      setCollectionEnabled(collectionEnabledFromSetting(data?.value_json));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const resolved = useMemo(
+    () =>
+      resolveAppInformation({
+        appOwnership: Constants.appOwnership,
+        expoGoConfigPresent: Constants.expoGoConfig != null,
+        nativeApplicationVersion: Application.nativeApplicationVersion,
+        nativeBuildVersion: Application.nativeBuildVersion,
+        platformIosBuildNumber: Constants.platform?.ios?.buildNumber ?? null,
+        platformAndroidVersionCode:
+          Constants.platform?.android?.versionCode ?? null,
+        updatesChannel: Updates.channel,
+        updatesModuleAvailable: true,
+        supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
+        paymentsMode: process.env.EXPO_PUBLIC_STRIPE_PAYMENTS_MODE,
+        collectionEnabled,
+      }),
+    [collectionEnabled],
+  );
   const platformLabel =
     Platform.OS === 'ios'
       ? 'iOS'
@@ -101,42 +137,71 @@ export default function AppInformationScreen() {
           : Platform.OS;
 
   const rows = useMemo<SpecRow[]>(() => {
-    const next: SpecRow[] = [
+    return [
+      {
+        key: 'runtime',
+        label: t('profile.appInfoRuntime'),
+        value: resolved.runtimeLabel,
+        icon: 'phone-portrait',
+        tone: 'navy',
+      },
       {
         key: 'version',
-        label: t('profile.appInfoVersion'),
-        value: version,
+        label:
+          resolved.runtimeKind === 'expo-go'
+            ? t('profile.appInfoExpoGoVersion')
+            : t('profile.appInfoVersion'),
+        value: resolved.versionValue,
         icon: 'pricetag',
         tone: 'honey',
       },
-    ];
-    if (build) {
-      next.push({
+      {
         key: 'build',
-        label: t('profile.appInfoBuild'),
-        value: String(build),
+        label:
+          resolved.runtimeKind === 'expo-go'
+            ? t('profile.appInfoExpoGoBuild')
+            : t('profile.appInfoBuild'),
+        value: resolved.buildValue,
         icon: 'construct',
         tone: 'teal',
-      });
-    }
-    next.push({
-      key: 'platform',
-      label: t('profile.appInfoPlatform'),
-      value: platformLabel,
-      icon: Platform.OS === 'ios' ? 'logo-apple' : Platform.OS === 'android' ? 'logo-android' : 'globe',
-      tone: 'navy',
-    });
-    if (channel) {
-      next.push({
+      },
+      {
+        key: 'platform',
+        label: t('profile.appInfoPlatform'),
+        value: platformLabel,
+        icon: Platform.OS === 'ios' ? 'logo-apple' : Platform.OS === 'android' ? 'logo-android' : 'globe',
+        tone: 'navy',
+      },
+      {
         key: 'channel',
         label: t('profile.appInfoChannel'),
-        value: String(channel),
+        value: resolved.channelValue,
         icon: 'git-branch',
         tone: 'teal',
-      });
-    }
-    return next;
-  }, [build, channel, platformLabel, t, version]);
+      },
+      {
+        key: 'backend',
+        label: t('profile.appInfoBackend'),
+        value: `${resolved.backendEnvironment} · ${resolved.backendHost}`,
+        icon: 'server',
+        tone: 'navy',
+      },
+      {
+        key: 'payment-mode',
+        label: t('profile.appInfoPaymentMode'),
+        value: resolved.paymentModeValue,
+        icon: 'card',
+        tone: 'honey',
+      },
+      {
+        key: 'collection',
+        label: t('profile.appInfoCollection'),
+        value: resolved.collectionValue,
+        icon: 'flash',
+        tone: 'teal',
+      },
+    ];
+  }, [platformLabel, resolved, t]);
 
   return (
     <AppScreen contentKind="detail" clearTabBar>
@@ -177,16 +242,16 @@ export default function AppInformationScreen() {
           <View style={styles.heroBadges}>
             <View style={[styles.badge, styles.badgeHoney]}>
               <View style={styles.badgeDotHoney} />
-              <Text style={styles.badgeText}>v{version}</Text>
+              <Text style={styles.badgeText}>{resolved.runtimeLabel}</Text>
             </View>
-            {build ? (
-              <View style={[styles.badge, styles.badgeTeal]}>
-                <View style={styles.badgeDotTeal} />
-                <Text style={[styles.badgeText, styles.badgeTextTeal]}>
-                  {t('profile.appInfoBuild')} {build}
-                </Text>
-              </View>
-            ) : null}
+            <View style={[styles.badge, styles.badgeTeal]}>
+              <View style={styles.badgeDotTeal} />
+              <Text style={[styles.badgeText, styles.badgeTextTeal]}>
+                {resolved.runtimeKind === 'expo-go'
+                  ? t('profile.appInfoExpoGoBadge')
+                  : `${t('profile.appInfoBuild')} ${resolved.buildValue}`}
+              </Text>
+            </View>
           </View>
         </View>
       </Animated.View>

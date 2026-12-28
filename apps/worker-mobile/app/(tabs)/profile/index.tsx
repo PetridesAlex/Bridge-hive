@@ -333,6 +333,7 @@ export default function AccountHubScreen() {
         />
         <ProfileMenuRow
           grouped
+          showDivider
           icon="card-outline"
           label={t('profile.payoutAccount')}
           trailing={payoutLoading ? null : payoutTrailing}
@@ -350,6 +351,12 @@ export default function AccountHubScreen() {
             })
           }
         />
+        <ProfileMenuRow
+          grouped
+          icon="wallet-outline"
+          label={t('payments.paymentMethodMenu')}
+          onPress={() => router.push('/profile/payment-method' as never)}
+        />
       </ListGroup>
 
       <MenuSection title={t('profile.activity')} />
@@ -363,15 +370,13 @@ export default function AccountHubScreen() {
           tone={unreadCount > 0 ? 'attention' : 'neutral'}
           onPress={() => router.push('/profile/notifications')}
         />
-        {!isAppReviewDemo ? (
-          <ProfileMenuRow
-            grouped
-            showDivider
-            icon="chatbubbles-outline"
-            label={t('messages.title')}
-            onPress={() => router.push('/messages')}
-          />
-        ) : null}
+        <ProfileMenuRow
+          grouped
+          showDivider
+          icon="chatbubbles-outline"
+          label={t('messages.title')}
+          onPress={() => router.push('/messages')}
+        />
         <ProfileMenuRow
           grouped
           showDivider

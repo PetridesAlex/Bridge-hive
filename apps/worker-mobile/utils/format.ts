@@ -4,13 +4,55 @@ import { APP_CONFIG } from '@/constants/config';
 import { getActiveIntlLocale, t } from '@/i18n';
 
 const TZ = APP_CONFIG.timezone;
+const INVALID_DATE_LABEL = 'Invalid date';
 
 function localeTag() {
   return getActiveIntlLocale();
 }
 
-function toDate(value: string | Date): Date {
-  return typeof value === 'string' ? new Date(value) : value;
+const POSTGRES_TEXT_TIMESTAMP =
+  /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}(?:\.\d+)?)(Z|[+-]\d{2}(?::?\d{2})?|[+-]\d{4})?$/;
+
+function normalizeOffset(offset: string): string {
+  if (offset === 'Z') return 'Z';
+  if (/^[+-]\d{2}$/.test(offset)) return `${offset}:00`;
+  if (/^[+-]\d{4}$/.test(offset)) return `${offset.slice(0, 3)}:${offset.slice(3)}`;
+  return offset;
+}
+
+/** Normalize Postgres text timestamps so Hermes and ISO parsers see the same instant. */
+export function normalizeTimestampInput(value: string): string {
+  const trimmed = value.trim();
+  const match = trimmed.match(POSTGRES_TEXT_TIMESTAMP);
+  if (!match) return trimmed;
+  const [, date, time, offset] = match;
+  if (!offset) return `${date}T${time}`;
+  return `${date}T${time}${normalizeOffset(offset)}`;
+}
+
+export function parseTimestamp(value: string | Date | null | undefined): Date | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(normalizeTimestampInput(trimmed));
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function invalidDateLabel(value: string | Date | null | undefined): string {
+  if (typeof value === 'string' && value.trim()) return value;
+  return INVALID_DATE_LABEL;
+}
+
+function formatParsed(
+  value: string | Date | null | undefined,
+  format: (date: Date) => string,
+): string {
+  const date = parseTimestamp(value);
+  if (!date) return invalidDateLabel(value);
+  return format(date);
 }
 
 /** Format integer minor units (cents) using shared domain helper + active locale. */
@@ -18,34 +60,43 @@ export function formatMoney(amountMinor: number, currency: string = APP_CONFIG.c
   return formatMoneyMinor(amountMinor, currency, localeTag());
 }
 
-export function formatDate(value: string | Date, options?: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(localeTag(), {
-    timeZone: TZ,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    ...options,
-  }).format(toDate(value));
+export function formatDate(
+  value: string | Date,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  return formatParsed(value, (date) =>
+    new Intl.DateTimeFormat(localeTag(), {
+      timeZone: TZ,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      ...options,
+    }).format(date),
+  );
 }
 
 export function formatShortDate(value: string | Date): string {
-  return new Intl.DateTimeFormat(localeTag(), {
-    timeZone: TZ,
-    day: '2-digit',
-    month: 'short',
-  })
-    .format(toDate(value))
-    .toUpperCase();
+  return formatParsed(value, (date) =>
+    new Intl.DateTimeFormat(localeTag(), {
+      timeZone: TZ,
+      day: '2-digit',
+      month: 'short',
+    })
+      .format(date)
+      .toUpperCase(),
+  );
 }
 
 export function formatTime(value: string | Date): string {
   if (typeof value === 'string' && /^\d{2}:\d{2}$/.test(value)) return value;
-  return new Intl.DateTimeFormat(localeTag(), {
-    timeZone: TZ,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(toDate(value));
+  return formatParsed(value, (date) =>
+    new Intl.DateTimeFormat(localeTag(), {
+      timeZone: TZ,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date),
+  );
 }
 
 export function formatTimeRange(startsAt: string, endsAt: string): string {
@@ -59,7 +110,8 @@ export function formatDurationMinutes(minutes: number): string {
 }
 
 export function formatRelativeDate(value: string | Date): string {
-  const date = toDate(value);
+  const date = parseTimestamp(value);
+  if (!date) return invalidDateLabel(value);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.round(diffMs / 60000);
@@ -83,6 +135,7 @@ function startOfDay(date: Date): Date {
 
 export function formatDayLabel(dateStr: string, reference = new Date()): string {
   const date = parseLocalDate(dateStr);
+  if (Number.isNaN(date.getTime())) return invalidDateLabel(dateStr);
   const today = startOfDay(reference);
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -111,23 +164,27 @@ export function greetingForNow(now = new Date()): string {
 }
 
 export function isNightShift(startsAt: string): boolean {
+  const date = parseTimestamp(startsAt);
+  if (!date) return false;
   const hour = Number(
     new Intl.DateTimeFormat('en-GB', {
       timeZone: TZ,
       hour: 'numeric',
       hour12: false,
-    }).format(toDate(startsAt)),
+    }).format(date),
   );
   return hour >= 18 || hour < 6;
 }
 
 export function isoDateFromTimestamp(value: string): string {
+  const date = parseTimestamp(value);
+  if (!date) return value;
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: TZ,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(toDate(value));
+  }).format(date);
 }
 
 /** Worker-facing payout status labels. Never treat reported_paid as Paid. */

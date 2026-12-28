@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import {
   fetchAppReviewDemoCatalog,
-  marketplaceShiftFromDemoCatalog,
+  marketplaceShiftsFromDemoCatalog,
 } from '@/lib/app-review-demo';
 import { getPublishedShifts, type MarketplaceShift } from '@/lib/queries';
 import { marketplaceShiftIsVisible } from '@/lib/shift-availability';
@@ -38,7 +38,7 @@ export function useShifts() {
         setError(result.error ?? 'Could not load demonstration catalog.');
         setOffline(false);
       } else {
-        setShifts([marketplaceShiftFromDemoCatalog(result.data)]);
+        setShifts(marketplaceShiftsFromDemoCatalog(result.data));
         setOffline(false);
       }
       setLoading(false);

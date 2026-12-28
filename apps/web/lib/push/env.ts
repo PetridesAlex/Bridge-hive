@@ -25,3 +25,23 @@ export function workerCommissionDueDatesCronRefusalReason(): string | null {
   }
   return null;
 }
+
+/**
+ * Application-owned auto-collect runner. Stays off until Live activation.
+ * Preview never runs — even if the cron flag or secrets leak into Preview.
+ * Platform flag commission_auto_collect_enabled must also be true in DB.
+ */
+export function isWorkerCommissionAutoCollectCronEnabled(): boolean {
+  if (process.env.VERCEL_ENV === 'preview') return false;
+  return process.env.WORKER_COMMISSION_AUTO_COLLECT_CRON === '1';
+}
+
+export function workerCommissionAutoCollectCronRefusalReason(): string | null {
+  if (process.env.VERCEL_ENV === 'preview') {
+    return 'preview_isolation';
+  }
+  if (process.env.WORKER_COMMISSION_AUTO_COLLECT_CRON !== '1') {
+    return 'WORKER_COMMISSION_AUTO_COLLECT_CRON not enabled';
+  }
+  return null;
+}

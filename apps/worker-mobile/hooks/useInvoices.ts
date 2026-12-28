@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   fetchAppReviewDemoCatalog,
-  invoiceListItemFromDemoCatalog,
+  getPublishedAppReviewDemoCatalog,
+  invoiceListFromDemoCatalog,
+  subscribeAppReviewDemoCatalog,
 } from '@/lib/app-review-demo';
 import {
   getMyCommissionInvoices,
@@ -25,7 +27,18 @@ export function useInvoices(workerId?: string | null) {
   const invoicesRef = useRef(invoices);
   invoicesRef.current = invoices;
 
-  const refresh = useCallback(async () => {
+  const applyDemoCatalog = useCallback(
+    (catalog: Parameters<typeof invoiceListFromDemoCatalog>[0]) => {
+      if (!workerId) return;
+      requestIdRef.current += 1;
+      setInvoices(invoiceListFromDemoCatalog(catalog, workerId));
+      setLoadStatus('success');
+      setErrorCode(undefined);
+    },
+    [workerId],
+  );
+
+  const refresh = useCallback(async (options?: { silent?: boolean }) => {
     if (!workerId) {
       setInvoices([]);
       setLoadStatus('idle');
@@ -33,7 +46,9 @@ export function useInvoices(workerId?: string | null) {
       return;
     }
     const requestId = ++requestIdRef.current;
-    setLoadStatus('loading');
+    if (!options?.silent) {
+      setLoadStatus('loading');
+    }
     setErrorCode(undefined);
 
     try {
@@ -45,7 +60,7 @@ export function useInvoices(workerId?: string | null) {
           setLoadStatus('failed');
           if (invoicesRef.current.length === 0) setInvoices([]);
         } else {
-          setInvoices([invoiceListItemFromDemoCatalog(result.data, workerId)]);
+          setInvoices(invoiceListFromDemoCatalog(result.data, workerId));
           setLoadStatus('success');
         }
         return;
@@ -76,6 +91,18 @@ export function useInvoices(workerId?: string | null) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!isAppReviewDemo || !workerId) return;
+    return subscribeAppReviewDemoCatalog(() => {
+      const published = getPublishedAppReviewDemoCatalog();
+      if (published) {
+        applyDemoCatalog(published);
+        return;
+      }
+      void refresh({ silent: true });
+    });
+  }, [applyDemoCatalog, isAppReviewDemo, refresh, workerId]);
 
   const filtered = useMemo(() => {
     if (filter === 'all') return invoices;

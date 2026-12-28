@@ -13,6 +13,10 @@ import { InboxView } from '@/components/messages/InboxView';
 import { AppScreen } from '@/components/ui/AppScreen';
 import { useTranslation } from '@/i18n/locale-provider';
 import {
+  conversationFromDemoCatalog,
+  fetchAppReviewDemoCatalog,
+} from '@/lib/app-review-demo';
+import {
   areMessagingDeletesUnavailable,
   clearConversationForMe,
   listMyMessagingConversations,
@@ -38,12 +42,30 @@ export default function MessagesInboxScreen() {
   const priorInboxUserRef = useRef<string | null>(null);
 
   const load = useCallback(async () => {
-    if (isAppReviewDemo || !session) {
+    if (!session) {
       setRows([]);
       setLoading(false);
       return;
     }
     const requestId = ++requestRef.current;
+    if (isAppReviewDemo) {
+      const catalog = await fetchAppReviewDemoCatalog();
+      if (requestId !== requestRef.current) return;
+      const conversation = catalog.data
+        ? conversationFromDemoCatalog(catalog.data, session.user.id)
+        : null;
+      if (catalog.error || !conversation) {
+        setError(catalog.error ?? 'Could not load demonstration messages.');
+        setRows([]);
+      } else {
+        setError(null);
+        setRows([conversation]);
+      }
+      loadedOnceRef.current = true;
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     const result = await listMyMessagingConversations();
     if (requestId !== requestRef.current) return;
     if (result.error) setError(result.error);
@@ -136,11 +158,11 @@ export default function MessagesInboxScreen() {
   return (
     <AppScreen scroll={false} padded={false} edges={['top', 'left', 'right']}>
       <InboxView
-        rows={isAppReviewDemo ? [] : rows}
+        rows={rows}
         locale={language}
-        loading={isAppReviewDemo ? false : loading}
+        loading={loading}
         refreshing={refreshing}
-        error={isAppReviewDemo ? null : error}
+        error={error}
         onBack={() => navigateBack('/(tabs)/profile')}
         onRefresh={() => {
           setRefreshing(true);
@@ -156,9 +178,9 @@ export default function MessagesInboxScreen() {
           subtitle: t('messages.subtitle'),
           searchPlaceholder: t('messages.searchPlaceholder'),
           organization: t('messages.organization'),
-          emptyInbox: isAppReviewDemo ? t('messages.demoBlocked') : t('messages.emptyInbox'),
+          emptyInbox: t('messages.emptyInbox'),
           emptyInboxBody: isAppReviewDemo
-            ? t('messages.demoBlockedBody')
+            ? t('messages.demoSampleBody')
             : t('messages.emptyInboxBody'),
           loadError: t('messages.loadError'),
           loading: t('messages.loading'),

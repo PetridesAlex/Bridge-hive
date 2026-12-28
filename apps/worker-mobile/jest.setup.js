@@ -22,9 +22,37 @@ jest.mock('expo-localization', () => ({
 }));
 
 jest.mock('expo-file-system/legacy', () => ({
+  cacheDirectory: 'file:///cache/',
   getInfoAsync: jest.fn(async () => ({ exists: false })),
   readAsStringAsync: jest.fn(async () => ''),
+  writeAsStringAsync: jest.fn(async () => undefined),
+  copyAsync: jest.fn(async () => undefined),
+  deleteAsync: jest.fn(async () => undefined),
+  getContentUriAsync: jest.fn(async (uri) =>
+    String(uri).replace(
+      'file://',
+      'content://com.bridgehive.worker.FileSystemFileProvider',
+    ),
+  ),
   EncodingType: { Base64: 'base64', UTF8: 'utf8' },
+}));
+
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-print', () => ({
+  printAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-intent-launcher', () => ({
+  startActivityAsync: jest.fn(async () => ({ resultCode: 0 })),
+}));
+
+jest.mock('expo-linking', () => ({
+  canOpenURL: jest.fn(async () => true),
+  openURL: jest.fn(async () => undefined),
 }));
 
 jest.mock('expo-image-manipulator', () => ({

@@ -6,16 +6,16 @@ declare namespace NodeJS {
     EXPO_PUBLIC_WEB_APP_URL?: string;
     /**
      * Stripe publishable key.
-     * Sandbox TestFlight / preview: pk_test_ only.
+     * Sandbox / staging-bridge-hive-test: pk_test_ only.
      * Production: pk_live_ only (when live payments are enabled).
      */
     EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY?: string;
     /**
-     * Payment lane for this binary: `sandbox` | `live`.
-     * testflight-sandbox sets sandbox; production sets live.
+     * Payment lane for this binary: `sandbox` | `staging` | `live`.
+     * testflight-sandbox → sandbox; staging-bridge-hive-test → staging; production → live.
      * Does not authorize sandbox access by itself — server flag required.
      */
-    EXPO_PUBLIC_STRIPE_PAYMENTS_MODE?: 'sandbox' | 'live' | string;
+    EXPO_PUBLIC_STRIPE_PAYMENTS_MODE?: 'sandbox' | 'staging' | 'live' | string;
   }
 }
 

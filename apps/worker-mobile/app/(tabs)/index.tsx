@@ -48,6 +48,7 @@ import { useInvoices } from '@/hooks/useInvoices';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useShifts } from '@/hooks/useShifts';
 import { useTranslation } from '@/i18n/locale-provider';
+import { fetchAppReviewDemoCatalog } from '@/lib/app-review-demo';
 import { getAvatarSignedUrl } from '@/lib/avatar';
 import { listMyMessagingConversations } from '@/lib/messaging';
 import {
@@ -336,8 +337,13 @@ export default function HomeScreen() {
   }, [pastDueCount, dueSoon, isRestricted]);
 
   const refreshMessageUnread = useCallback(async () => {
-    if (isAppReviewDemo || !user?.id) {
+    if (!user?.id) {
       setMessageUnreadCount(0);
+      return;
+    }
+    if (isAppReviewDemo) {
+      const catalog = await fetchAppReviewDemoCatalog();
+      setMessageUnreadCount(catalog.data?.conversation?.unread_count ?? 0);
       return;
     }
     const result = await listMyMessagingConversations();
@@ -392,7 +398,7 @@ export default function HomeScreen() {
           imageUri={avatarUrl}
           unreadCount={notificationAlertCount}
           messageUnreadCount={messageUnreadCount}
-          showMessages={!isAppReviewDemo}
+          showMessages
           verified={isVerified}
           alertTone={pastDueCount > 0 || isRestricted ? 'danger' : dueSoon ? 'money' : 'default'}
           scrollY={scrollY}

@@ -1,10 +1,17 @@
 import 'server-only';
 
+export type ResendEmailAttachment = {
+  filename: string;
+  content: string;
+};
+
 export type ResendEmailPayload = {
   to: string;
   subject: string;
   html: string;
   text: string;
+  attachments?: ResendEmailAttachment[];
+  idempotencyKey?: string;
 };
 
 export type ResendSendResult =
@@ -42,6 +49,9 @@ export async function sendResendEmail(
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
         'Content-Type': 'application/json',
+        ...(payload.idempotencyKey
+          ? { 'Idempotency-Key': payload.idempotencyKey }
+          : {}),
       },
       body: JSON.stringify({
         from: config.from,
@@ -49,6 +59,7 @@ export async function sendResendEmail(
         subject: payload.subject,
         html: payload.html,
         text: payload.text,
+        ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),
       }),
     });
   } catch {

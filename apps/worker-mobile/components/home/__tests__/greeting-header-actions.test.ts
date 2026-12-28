@@ -33,7 +33,8 @@ describe('GreetingHeader dashboard actions', () => {
     expect(header).toMatch(/\{hasAlert \? \(/);
 
     expect(home).toContain('messageUnreadCount={messageUnreadCount}');
-    expect(home).toContain('showMessages={!isAppReviewDemo}');
+    expect(home).toContain('showMessages');
+    expect(home).not.toContain('showMessages={!isAppReviewDemo}');
     expect(home).toContain('sumConversationUnread');
     expect(home).toContain('listMyMessagingConversations');
   });

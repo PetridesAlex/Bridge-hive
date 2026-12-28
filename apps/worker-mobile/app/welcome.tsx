@@ -27,7 +27,7 @@ import { colors, radii, spacing, typography } from '@/constants/theme';
 import { useAuthDensity } from '@/hooks/useAuthDensity';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslation } from '@/i18n/locale-provider';
-import { welcomeMetrics } from '@/lib/auth-density';
+import { authShellMetrics, welcomeMetrics } from '@/lib/auth-density';
 import {
   hasCompletedOnboarding,
   markOnboardingSeen,
@@ -397,6 +397,7 @@ export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const density = useAuthDensity();
   const w = welcomeMetrics(density);
+  const shell = authShellMetrics(density);
   const trustCues = TRUST_CUE_KEYS.map((key, i) => ({
     icon: TRUST_CUE_ICONS[i],
     label: t(key),
@@ -484,10 +485,18 @@ export default function WelcomeScreen() {
       <View pointerEvents="none" style={styles.honeyCellSoft} />
       {/* Bottom inset is applied inside the scroll content so actions clear the home indicator. */}
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        {/* In-flow header matches AuthShell so the toggle clears the status bar / Dynamic Island. */}
         <View
-          pointerEvents="box-none"
-          style={[styles.langToggle, { top: spacing.sm, right: spacing.md }]}
+          style={[
+            styles.headerBar,
+            {
+              paddingHorizontal: spacing.xl,
+              marginTop: shell.backTop,
+              marginBottom: shell.backBottom,
+            },
+          ]}
         >
+          <View style={styles.headerSpacer} />
           <LanguageToggle tone="light" />
         </View>
         <ScrollView
@@ -643,9 +652,14 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
-  langToggle: {
-    position: 'absolute',
-    zIndex: 2,
+  headerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerSpacer: {
+    width: 44,
+    height: 44,
   },
   /** Hero floats centered in free space; CTAs stay anchored to the bottom. */
   content: {
